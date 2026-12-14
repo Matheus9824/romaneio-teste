@@ -3,52 +3,67 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Painel — Romaneio Digital</title>
+<title>Romaneio · Torre de Controle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0f1621; --bg2:#151f2e; --card:#1a2535; --card2:#202d40;
-    --line:#2a3850; --ink:#e8edf4; --muted:#8b9bb4; --accent:#3b82f6; --accent2:#2563eb;
-    --ok:#22c55e; --okbg:#143524; --warn:#f59e0b; --warnbg:#3a2e10; --danger:#ef4444; --dangerbg:#3a1717;
-    --shadow:0 4px 14px rgba(0,0,0,.35);
+    --bg:#0c1118; --bg2:#121922; --card:#161d29; --card2:#1d2635;
+    --line:#26303f; --line2:#313c4d; --ink:#e6ebf2; --muted:#8a97ab; --faint:#5e6b80;
+    --accent:#c8822f; --accent2:#a86a22; --accentsoft:#2a2113;
+    --ok:#3fb950; --okbg:#122a18; --warn:#d29922; --warnbg:#2b2310; --danger:#e5534b; --dangerbg:#2d1715;
+    --shadow:0 10px 30px rgba(0,0,0,.5);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;font-feature-settings:"tnum" 1,"cv05" 1}
   a{color:var(--accent)}
 
   /* login */
-  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-  .login-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:34px 26px;max-width:360px;width:100%;text-align:center}
-  .login-logo{font-size:46px}
-  .login-card h1{font-size:21px;margin:8px 0 2px}
-  .login-card p{color:var(--muted);font-size:14px;margin:0 0 22px}
-  .login-card input{width:100%;font-size:16px;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink);margin-bottom:12px;text-align:center}
-  .login-card input:focus{outline:none;border-color:var(--accent)}
-  .login-card button{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-size:16px;font-weight:700;cursor:pointer}
-  .login-card button:active{background:var(--accent2)}
-  .login-err{color:var(--danger);font-size:13px;min-height:18px;margin-bottom:8px}
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(1200px 600px at 50% -10%, #182230 0%, var(--bg) 55%)}
+  .login-card{background:linear-gradient(180deg,#19212e 0%,var(--card) 100%);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:0;max-width:380px;width:100%;overflow:hidden}
+  .login-head{padding:40px 34px 12px;border-bottom:1px solid var(--line)}
+  .login-wordmark{font-size:28px;font-weight:800;letter-spacing:-1px;color:var(--ink);line-height:1}
+  .login-wordmark::first-letter{color:var(--accent)}
+  .login-tag{font-size:11px;color:var(--faint);font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
+  .login-head h1{font-size:14px;color:var(--muted);font-weight:500;margin:24px 0 18px}
+  .login-body{padding:22px 34px 34px}
+  .fieldlbl{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:7px;display:block}
+  .login-body input{width:100%;font-size:16px;padding:13px 14px;border:1px solid var(--line2);border-radius:11px;background:var(--bg);color:var(--ink);margin-bottom:16px;transition:.15s;font-family:inherit}
+  .login-body input::placeholder{color:var(--faint)}
+  .login-body input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,130,47,.15)}
+  .login-body button{width:100%;background:var(--accent);color:#11161d;border:none;border-radius:11px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s;letter-spacing:.2px}
+  .login-body button:hover{background:#d8923c}
+  .login-body button:active{transform:translateY(1px)}
+  .login-err{color:var(--danger);font-size:13px;min-height:18px;margin-bottom:6px}
 
   /* topbar */
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
-  .top h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.3px}
-  .top .sub{font-size:12px;color:var(--muted)}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+  .top-brand{display:flex;align-items:center;gap:16px}
+  .wordmark{font-size:19px;font-weight:800;letter-spacing:-.6px;color:var(--ink)}
+  .wordmark::first-letter{color:var(--accent)}
+  .wordmark-div{width:1px;height:26px;background:var(--line2)}
+  .top h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.2px;color:var(--muted)}
+  .top .sub{font-size:12px;color:var(--faint)}
   .top-actions{display:flex;gap:8px}
-  .btn{border:none;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer;transition:.12s}
-  .btn-primary{background:var(--accent);color:#fff}
-  .btn-ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
-  .btn-sm{padding:6px 10px;font-size:13px}
+  .btn{border:none;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;transition:.14s;font-family:inherit}
+  .btn-primary{background:var(--accent);color:#11161d}
+  .btn-ghost{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+  .btn-ghost:hover{background:var(--card2);color:var(--ink);border-color:var(--line2)}
+  .btn-sm{padding:8px 13px;font-size:13px}
 
   .wrap{max-width:1200px;margin:0 auto;padding:18px}
 
   /* cards resumo */
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
-  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-  .kpi .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
-  .kpi .val{font-size:26px;font-weight:800;margin-top:4px}
-  .kpi .val small{font-size:14px;color:var(--muted);font-weight:600}
-  .kpi.accent .val{color:var(--accent)}
-  .kpi.ok .val{color:var(--ok)}
-  .kpi.warn .val{color:var(--warn)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;position:relative;overflow:hidden}
+  .kpi::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line2)}
+  .kpi.accent::after{background:var(--accent)} .kpi.ok::after{background:var(--ok)} .kpi.warn::after{background:var(--warn)}
+  .kpi .lbl{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+  .kpi .val{font-size:30px;font-weight:800;margin-top:6px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .kpi .val small{font-size:14px;color:var(--muted);font-weight:600;letter-spacing:0}
 
   /* filtros */
   .filtros{display:flex;flex-wrap:wrap;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px;align-items:end}
@@ -99,6 +114,28 @@
   .status-btn.sel-c{border-color:var(--ok);color:var(--ok)}
   .status-btn.sel-p{border-color:var(--danger);color:var(--danger)}
 
+  /* cadastros */
+  .cad-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
+  .cad-tab{background:var(--bg2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  .cad-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .cad-form{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
+  .cad-form .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  .cad-form .fld{display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}
+  .cad-form label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:700}
+  .cad-form input,.cad-form select{font-size:14px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .cad-form input:focus,.cad-form select:focus{outline:none;border-color:var(--accent)}
+  .cad-add{background:var(--ok);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .cad-cancel{background:var(--card2);color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer}
+  .cad-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;background:var(--card)}
+  .cad-item.inativo{opacity:.5}
+  .cad-item .info b{font-size:14px}
+  .cad-item .info small{display:block;color:var(--muted);font-size:12px}
+  .cad-item .acoes{display:flex;gap:6px;flex-shrink:0}
+  .cad-mini{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:7px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer}
+  .cad-mini.del{border-color:#7a2a2a;color:#f87171}
+  .cad-mini.on{border-color:var(--ok);color:var(--ok)}
+  .cad-busca{width:100%;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--ink);margin-bottom:12px}
+
   /* visor de foto cheio */
   .viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}
   .viewer.show{display:flex}
@@ -122,26 +159,36 @@
 <!-- LOGIN -->
 <div class="login-wrap" id="loginWrap">
   <div class="login-card">
-    <div class="login-logo">🔒</div>
-    <h1>Painel Administrador</h1>
-    <p>Romaneio Digital</p>
-    <div class="login-err" id="loginErr"></div>
-    <input type="password" id="senha" placeholder="Senha" autocomplete="off">
-    <button id="btnEntrar">Entrar</button>
+    <div class="login-head">
+      <div class="login-wordmark">romaneio</div>
+      <div class="login-tag">Torre de Controle</div>
+      <h1>Acesso restrito ao administrador</h1>
+    </div>
+    <div class="login-body">
+      <div class="login-err" id="loginErr"></div>
+      <label class="fieldlbl" for="senha">Senha</label>
+      <input type="password" id="senha" placeholder="Digite sua senha" autocomplete="off">
+      <button id="btnEntrar">Entrar no painel</button>
+    </div>
   </div>
 </div>
 
 <!-- PAINEL -->
 <div id="painel" style="display:none">
   <div class="top">
-    <div>
-      <h1>🚛 Romaneio — Torre de Controle</h1>
-      <div class="sub" id="subInfo">Carregando…</div>
+    <div class="top-brand">
+      <span class="wordmark">romaneio</span>
+      <span class="wordmark-div"></span>
+      <div>
+        <h1>Torre de Controle</h1>
+        <div class="sub" id="subInfo">Carregando…</div>
+      </div>
     </div>
     <div class="top-actions">
-      <button class="btn btn-ghost btn-sm" id="btnAtualizar">↻ Atualizar</button>
-      <button class="btn btn-ghost btn-sm" id="btnExcel">⬇ Excel</button>
-      <button class="btn btn-ghost btn-sm" id="btnSair">Sair</button>
+      <button class="btn btn-ghost btn-sm" id="btnCadastros">Cadastros</button>
+      <button class="btn btn-ghost btn-sm" id="btnAtualizar">Atualizar</button>
+      <button class="btn btn-ghost btn-sm" id="btnExcel">Exportar</button>
+      <button class="btn btn-primary btn-sm" id="btnSair">Sair</button>
     </div>
   </div>
 
@@ -182,6 +229,27 @@
       <button class="modal-x" id="modalX">✕</button>
     </div>
     <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- MODAL CADASTROS -->
+<div class="modal-bg" id="cadBg">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-top">
+      <h2>Cadastros</h2>
+      <button class="modal-x" id="cadX">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cad-tabs" id="cadTabs">
+        <button class="cad-tab active" data-t="fornecedores">Origens</button>
+        <button class="cad-tab" data-t="clientes">Destinos</button>
+        <button class="cad-tab" data-t="veiculos">Placas</button>
+        <button class="cad-tab" data-t="motoristas">Motoristas</button>
+        <button class="cad-tab" data-t="produtos">Produtos</button>
+      </div>
+      <div id="cadForm"></div>
+      <div id="cadLista"><div class="loading">Carregando…</div></div>
+    </div>
   </div>
 </div>
 
@@ -416,6 +484,139 @@ $('btnExcel').addEventListener('click',()=>{
   XLSX.utils.book_append_sheet(wb, ws, 'Viagens');
   XLSX.writeFile(wb, 'romaneio_viagens_'+new Date().toISOString().slice(0,10)+'.xlsx');
 });
+
+/* ================= CADASTROS ================= */
+// definição de cada tabela: campos do formulário e como exibir na lista
+const CAD={
+  fornecedores:{ titulo:'Origens (Fornecedores)', ordem:'nome',
+    campos:[{k:'nome',l:'Nome',req:true},{k:'cidade',l:'Cidade'},{k:'uf',l:'UF',w:70}],
+    linha:r=>({b:r.nome, s:[r.cidade,r.uf].filter(Boolean).join(' / ')}) },
+  clientes:{ titulo:'Destinos (Clientes/Fábricas)', ordem:'nome',
+    campos:[{k:'nome',l:'Nome',req:true},{k:'cidade',l:'Cidade'},{k:'uf',l:'UF',w:70}],
+    linha:r=>({b:r.nome, s:[r.cidade,r.uf].filter(Boolean).join(' / ')}) },
+  veiculos:{ titulo:'Placas (Veículos)', ordem:'placa',
+    campos:[{k:'placa',l:'Placa',req:true},{k:'tipo',l:'Tipo',tipo:'select',opts:['cavalo','carreta','dolly']},{k:'proprietario',l:'Proprietário'}],
+    linha:r=>({b:r.placa+'  ·  '+(r.tipo||''), s:r.proprietario||''}) },
+  motoristas:{ titulo:'Motoristas', ordem:'nome',
+    campos:[{k:'nome',l:'Nome',req:true},{k:'placa',l:'Placa padrão'}],
+    linha:r=>({b:r.nome, s:r.placa?('Placa '+r.placa):''}) },
+  produtos:{ titulo:'Produtos', ordem:'nome',
+    campos:[{k:'nome',l:'Nome',req:true},{k:'unidade',l:'Unidade',tipo:'select',opts:['t','m³','sc']}],
+    linha:r=>({b:r.nome, s:'Unidade: '+(r.unidade||'')}) },
+};
+let cadTabela='fornecedores', cadDados=[], cadEditId=null;
+
+$('btnCadastros').addEventListener('click',()=>{ $('cadBg').classList.add('show'); abrirCadTab('fornecedores'); });
+$('cadX').addEventListener('click',()=>{ $('cadBg').classList.remove('show'); carregarViagens(); /* reflete nas listas */ });
+$('cadBg').addEventListener('click',e=>{ if(e.target===$('cadBg')){ $('cadBg').classList.remove('show'); carregarViagens(); } });
+$('cadTabs').querySelectorAll('.cad-tab').forEach(b=>b.addEventListener('click',()=>abrirCadTab(b.dataset.t)));
+
+function abrirCadTab(t){
+  cadTabela=t; cadEditId=null;
+  $('cadTabs').querySelectorAll('.cad-tab').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  renderCadForm();
+  carregarCad();
+}
+
+function renderCadForm(){
+  const def=CAD[cadTabela];
+  let h='<div class="cad-form"><div class="row">';
+  def.campos.forEach(c=>{
+    h+='<div class="fld"'+(c.w?' style="flex:0 0 '+c.w+'px"':'')+'><label>'+c.l+(c.req?' *':'')+'</label>';
+    if(c.tipo==='select'){
+      h+='<select id="cad_'+c.k+'">'+c.opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
+    }else{
+      h+='<input id="cad_'+c.k+'" '+(c.k==='placa'||c.k==='uf'?'style="text-transform:uppercase"':'')+'>';
+    }
+    h+='</div>';
+  });
+  h+='<button class="cad-add" id="cadSalvar">+ Adicionar</button>';
+  h+='<button class="cad-cancel" id="cadCancelar" style="display:none">Cancelar</button>';
+  h+='</div></div>';
+  h+='<input class="cad-busca" id="cadBusca" placeholder="Buscar nesta lista...">';
+  $('cadForm').innerHTML=h;
+  $('cadSalvar').addEventListener('click',salvarCad);
+  $('cadCancelar').addEventListener('click',()=>{ cadEditId=null; limparCadForm(); });
+  $('cadBusca').addEventListener('input',renderCadLista);
+}
+function limparCadForm(){
+  CAD[cadTabela].campos.forEach(c=>{ const el=$('cad_'+c.k); if(el) el.value=''; });
+  $('cadSalvar').textContent='+ Adicionar'; $('cadCancelar').style.display='none';
+}
+
+async function carregarCad(){
+  if(!supa){ $('cadLista').innerHTML='<div class="vazio">Sem conexão.</div>'; return; }
+  $('cadLista').innerHTML='<div class="loading">Carregando…</div>';
+  try{
+    const {data,error}=await supa.from(cadTabela).select('*').order(CAD[cadTabela].ordem,{ascending:true});
+    if(error) throw error;
+    cadDados=data||[];
+    renderCadLista();
+  }catch(e){ $('cadLista').innerHTML='<div class="vazio">Erro: '+esc(e.message||e)+'</div>'; }
+}
+
+function renderCadLista(){
+  const def=CAD[cadTabela];
+  const q=($('cadBusca')?$('cadBusca').value:'').toLowerCase().trim();
+  let itens=cadDados;
+  if(q) itens=itens.filter(r=>JSON.stringify(r).toLowerCase().includes(q));
+  if(!itens.length){ $('cadLista').innerHTML='<div class="vazio">Nada aqui ainda. Use o formulário acima para adicionar.</div>'; return; }
+  let h='';
+  itens.forEach(r=>{
+    const info=def.linha(r);
+    const ativo=r.ativo!==false;
+    h+='<div class="cad-item'+(ativo?'':' inativo')+'">'+
+      '<div class="info"><b>'+esc(info.b)+'</b>'+(info.s?'<small>'+esc(info.s)+'</small>':'')+(ativo?'':'<small>(desativado)</small>')+'</div>'+
+      '<div class="acoes">'+
+        '<button class="cad-mini" data-ed="'+r.id+'">Editar</button>'+
+        (ativo
+          ? '<button class="cad-mini del" data-off="'+r.id+'">Desativar</button>'
+          : '<button class="cad-mini on" data-on="'+r.id+'">Reativar</button>')+
+      '</div></div>';
+  });
+  $('cadLista').innerHTML=h;
+  $('cadLista').querySelectorAll('[data-ed]').forEach(b=>b.addEventListener('click',()=>editarCad(b.dataset.ed)));
+  $('cadLista').querySelectorAll('[data-off]').forEach(b=>b.addEventListener('click',()=>toggleCad(b.dataset.off,false)));
+  $('cadLista').querySelectorAll('[data-on]').forEach(b=>b.addEventListener('click',()=>toggleCad(b.dataset.on,true)));
+}
+
+function editarCad(id){
+  const r=cadDados.find(x=>x.id===id); if(!r) return;
+  cadEditId=id;
+  CAD[cadTabela].campos.forEach(c=>{ const el=$('cad_'+c.k); if(el) el.value=r[c.k]||''; });
+  $('cadSalvar').textContent='Salvar alteração'; $('cadCancelar').style.display='';
+  $('cadForm').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+async function salvarCad(){
+  if(!supa) return;
+  const def=CAD[cadTabela]; const obj={};
+  for(const c of def.campos){
+    let v=($('cad_'+c.k).value||'').trim();
+    if((c.k==='placa'||c.k==='uf')) v=v.toUpperCase();
+    if(c.req && !v){ alert('Preencha: '+c.l); $('cad_'+c.k).focus(); return; }
+    obj[c.k]=v||null;
+  }
+  try{
+    if(cadEditId){
+      const {error}=await supa.from(cadTabela).update(obj).eq('id',cadEditId);
+      if(error) throw error;
+    }else{
+      const {error}=await supa.from(cadTabela).insert(obj);
+      if(error) throw error;
+    }
+    cadEditId=null; limparCadForm(); carregarCad();
+  }catch(e){ alert('Não foi possível salvar: '+(e.message||e)); }
+}
+
+async function toggleCad(id, ativar){
+  if(!supa) return;
+  try{
+    const {error}=await supa.from(cadTabela).update({ativo:ativar}).eq('id',id);
+    if(error) throw error;
+    carregarCad();
+  }catch(e){ alert('Não foi possível: '+(e.message||e)); }
+}
 </script>
 </body>
 </html>
