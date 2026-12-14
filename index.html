@@ -170,24 +170,7 @@
 </head>
 <body>
 
-<!-- ===================== TELA INICIAL (escolha de perfil) ===================== -->
-<div id="telaInicial" class="home-screen">
-  <div class="home-card">
-    <div class="home-logo">🚛</div>
-    <h1 class="home-title">Romaneio Digital</h1>
-    <p class="home-sub">Ficha de Controle de Entregas</p>
-    <button class="home-btn home-btn-motorista" id="btnMotorista">
-      <span class="home-btn-ico">🚛</span>
-      <span class="home-btn-txt"><b>Motorista</b><small>Registrar uma entrega</small></span>
-    </button>
-    <button class="home-btn home-btn-admin" id="btnAdministrador">
-      <span class="home-btn-ico">🔒</span>
-      <span class="home-btn-txt"><b>Administrador</b><small>Ver todas as viagens</small></span>
-    </button>
-  </div>
-</div>
-
-<div id="appMotorista" style="display:none">
+<div id="appMotorista">
 <div class="wrap">
 
   <div class="topbar">
@@ -922,25 +905,9 @@ document.addEventListener('touchend',e=>{
   }
 },{passive:true});
 
-/* ===== Tela inicial: escolha de perfil ===== */
-function abrirMotorista(){
-  document.getElementById('telaInicial').style.display='none';
-  document.getElementById('appMotorista').style.display='';
-  irPara(1);
-  carregarCadastros(); // puxa origens/destinos/etc do Supabase (se conectado)
-}
-document.getElementById('btnMotorista').addEventListener('click',abrirMotorista);
-document.getElementById('btnAdministrador').addEventListener('click',()=>{
-  const s=prompt('Senha de administrador:');
-  if(s===null) return;
-  if(s===window.ADMIN_SENHA){
-    location.href='painel.html';
-  } else {
-    alert('Senha incorreta.');
-  }
-});
-
-/* start: fica na tela inicial; o app só abre ao escolher Motorista */
+/* start: abre direto no romaneio do motorista */
+irPara(1);
+carregarCadastros(); // puxa origens/destinos/etc do Supabase (se conectado)
 </script>
 </body>
 </html>
