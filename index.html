@@ -142,6 +142,21 @@
     input[type=date]{max-width:260px}
     .navbtns{padding:12px 0}
   }
+  /* ===== Tela inicial ===== */
+  .home-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#1e3a5f 0%,#15293f 100%)}
+  .home-card{background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:34px 24px;max-width:380px;width:100%;text-align:center}
+  .home-logo{font-size:52px;line-height:1}
+  .home-title{font-size:24px;font-weight:800;color:var(--accent);margin:10px 0 2px}
+  .home-sub{font-size:14px;color:var(--muted);margin:0 0 26px}
+  .home-btn{display:flex;align-items:center;gap:14px;width:100%;border:none;border-radius:14px;padding:18px;margin-bottom:14px;cursor:pointer;text-align:left;transition:.12s}
+  .home-btn:active{transform:scale(.98)}
+  .home-btn-ico{font-size:30px;line-height:1}
+  .home-btn-txt{display:flex;flex-direction:column}
+  .home-btn-txt b{font-size:18px;font-weight:700}
+  .home-btn-txt small{font-size:13px;opacity:.8;font-weight:500}
+  .home-btn-motorista{background:var(--accent);color:#fff}
+  .home-btn-motorista:active{background:var(--accentdark)}
+  .home-btn-admin{background:#f3f4f6;color:var(--ink);border:1.5px solid var(--line)}
   @media print{
     body{background:#fff}
     .navbtns,.steps{display:none}
@@ -150,8 +165,29 @@
     .card{box-shadow:none;border:1px solid #000;break-inside:avoid}
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 </head>
 <body>
+
+<!-- ===================== TELA INICIAL (escolha de perfil) ===================== -->
+<div id="telaInicial" class="home-screen">
+  <div class="home-card">
+    <div class="home-logo">🚛</div>
+    <h1 class="home-title">Romaneio Digital</h1>
+    <p class="home-sub">Ficha de Controle de Entregas</p>
+    <button class="home-btn home-btn-motorista" id="btnMotorista">
+      <span class="home-btn-ico">🚛</span>
+      <span class="home-btn-txt"><b>Motorista</b><small>Registrar uma entrega</small></span>
+    </button>
+    <button class="home-btn home-btn-admin" id="btnAdministrador">
+      <span class="home-btn-ico">🔒</span>
+      <span class="home-btn-txt"><b>Administrador</b><small>Ver todas as viagens</small></span>
+    </button>
+  </div>
+</div>
+
+<div id="appMotorista" style="display:none">
 <div class="wrap">
 
   <div class="topbar">
@@ -319,14 +355,108 @@
 
 <!-- NAV -->
 <div class="navbtns" id="nav"></div>
+</div><!-- /appMotorista -->
 <div class="toast" id="toast"></div>
 
-<script>
-window.DADOS = {"origens": [{"nome": "EMBALATEC INDUSTRIAL LTDA", "cidade": "Itararé/SP", "cod": "2796", "label": "EMBALATEC INDUSTRIAL LTDA - ITARARÉ", "uf": "SP", "cidadeNome": "ITARARÉ"}, {"nome": "ESTOQUE ABAPÃ - CASTRO", "cidade": "Castro/PR", "cod": "9575", "label": "ESTOQUE ABAPÃ - CASTRO", "uf": "PR", "cidadeNome": "CASTRO"}, {"nome": "ESTOQUE CATANDUVA", "cidade": "Catanduva/SP", "cod": "579", "label": "ESTOQUE CATANDUVA", "uf": "SP", "cidadeNome": "CATANDUVA"}, {"nome": "ESTOQUE ITARARE", "cidade": "Itarare/SP", "cod": "5577", "label": "ESTOQUE ITARARE", "uf": "SP", "cidadeNome": "ITARARE"}, {"nome": "ESTOQUE UBERLÂNDIA", "cidade": "Uberlandia/MG", "cod": "6799", "label": "ESTOQUE UBERLÂNDIA - UBERLANDIA", "uf": "MG", "cidadeNome": "UBERLANDIA"}, {"nome": "FAZENDA ANA MARIA - SOROCABA", "cidade": "Sorocaba/SP", "cod": "7115", "label": "FAZENDA ANA MARIA - SOROCABA", "uf": "SP", "cidadeNome": "SOROCABA"}, {"nome": "FAZENDA BONIN - SÃO MANUEL", "cidade": "Sao Manuel/SP", "cod": "7757", "label": "FAZENDA BONIN - SÃO MANUEL - SAO MANUEL", "uf": "SP", "cidadeNome": "SAO MANUEL"}, {"nome": "FAZENDA BRASCOT - GUAIRA", "cidade": "Guaira/SP", "cod": "9506", "label": "FAZENDA BRASCOT - GUAIRA", "uf": "SP", "cidadeNome": "GUAIRA"}, {"nome": "FAZENDA FACCHINI - CATANDUVA", "cidade": "Catanduva/SP", "cod": "10194", "label": "FAZENDA FACCHINI - CATANDUVA", "uf": "SP", "cidadeNome": "CATANDUVA"}, {"nome": "FAZENDA LOBO - UBERLANDIA", "cidade": "Uberlandia/MG", "cod": "9564", "label": "FAZENDA LOBO - UBERLANDIA", "uf": "MG", "cidadeNome": "UBERLANDIA"}, {"nome": "FAZENDA MATA PAULISTA - VAZANTE", "cidade": "Vazante/MG", "cod": "1061", "label": "FAZENDA MATA PAULISTA - VAZANTE", "uf": "MG", "cidadeNome": "VAZANTE"}, {"nome": "FAZENDA PORANGABA", "cidade": "Igarapava/SP", "cod": "9833", "label": "FAZENDA PORANGABA - IGARAPAVA", "uf": "SP", "cidadeNome": "IGARAPAVA"}, {"nome": "FAZENDA SALOBO - VAZANTE", "cidade": "Vazante/MG", "cod": "10039", "label": "FAZENDA SALOBO - VAZANTE", "uf": "MG", "cidadeNome": "VAZANTE"}, {"nome": "FAZENDA SANTA FÉ - JOSÉ BONIFÁCIO", "cidade": "Jose Bonifacio/SP", "cod": "10186", "label": "FAZENDA SANTA FÉ - JOSÉ BONIFÁCIO - JOSE BONIFACIO", "uf": "SP", "cidadeNome": "JOSE BONIFACIO"}, {"nome": "FAZENDA SERINGAL", "cidade": "Aramina/SP", "cod": "9879", "label": "FAZENDA SERINGAL - ARAMINA", "uf": "SP", "cidadeNome": "ARAMINA"}, {"nome": "INDUSTRIA E COMERCIO DE MADEIRAS KLOCKER LTDA", "cidade": "Itararé/SP", "cod": "6592", "label": "INDUSTRIA E COMERCIO DE MADEIRAS KLOCKER LTDA - ITARARÉ", "uf": "SP", "cidadeNome": "ITARARÉ"}, {"nome": "MAURO CESAR NARQUES", "cidade": "Conquista/MG", "cod": "5345", "label": "MAURO CESAR NARQUES - CONQUISTA", "uf": "MG", "cidadeNome": "CONQUISTA"}, {"nome": "REGINALDO PINTO DE ALMEIDA E OUTROS", "cidade": "Sacramento/MG", "cod": "1000", "label": "REGINALDO PINTO DE ALMEIDA E OUTROS - SACRAMENTO", "uf": "MG", "cidadeNome": "SACRAMENTO"}, {"nome": "RGJ EVENTOS E LOCACOES LTDA", "cidade": "Itarare/SP", "cod": "6600", "label": "RGJ EVENTOS E LOCACOES LTDA - ITARARE", "uf": "SP", "cidadeNome": "ITARARE"}, {"nome": "SENGES PAPEL E CELULOSE LTDA", "cidade": "Sengés/PR", "cod": "1322", "label": "SENGES PAPEL E CELULOSE LTDA - SENGÉS", "uf": "PR", "cidadeNome": "SENGÉS"}], "destinos": [{"nome": "AGROFOODS BRASIL ALIMENTO S/A", "cidade": "Orlândia/SP", "cod": "6041", "label": "AGROFOODS BRASIL ALIMENTO S/A ORLÂNDIA", "uf": "SP", "cidadeNome": "ORLÂNDIA"}, {"nome": "BIOSTEAM CONTERMA ENERGIA LTDA", "cidade": "Amparo/SP", "cod": "9359", "label": "BIOSTEAM CONTERMA ENERGIA LTDA AMPARO", "uf": "SP", "cidadeNome": "AMPARO"}, {"nome": "CARGILL AGRICOLA S A", "cidade": "Bebedouro/SP", "cod": "5959", "label": "CARGILL AGRICOLA S A BEBEDOURO", "uf": "SP", "cidadeNome": "BEBEDOURO"}, {"nome": "CARGILL AGRICOLA S A", "cidade": "Itumbiara/GO", "cod": "6489", "label": "CARGILL AGRICOLA S A ITUMBIARA", "uf": "GO", "cidadeNome": "ITUMBIARA"}, {"nome": "CARGILL AGRICOLA S A", "cidade": "Mairinque/SP", "cod": "6660", "label": "CARGILL AGRICOLA S A MAIRINQUE", "uf": "SP", "cidadeNome": "MAIRINQUE"}, {"nome": "CARGILL AGRICOLA S A", "cidade": "Uberlândia/MG", "cod": "5891", "label": "CARGILL AGRICOLA S A UBERLÂNDIA", "uf": "MG", "cidadeNome": "UBERLÂNDIA"}, {"nome": "COCAM CIA DE CAFE SOLUVEL E DERIVADOS 1", "cidade": "CATANDUVA/SP", "cod": "594", "label": "COCAM CIA DE CAFE SOLUVEL E DERIVADOS 1 CATANDUVA", "uf": "SP", "cidadeNome": "CATANDUVA"}, {"nome": "COMBIO ENERGIA S.A.", "cidade": "Alumínio/SP", "cod": "5106", "label": "COMBIO ENERGIA S.A. ALUMÍNIO", "uf": "SP", "cidadeNome": "ALUMÍNIO"}, {"nome": "COMBIO ENERGIA S.A.", "cidade": "Angatuba/SP", "cod": "5133", "label": "COMBIO ENERGIA S.A. ANGATUBA", "uf": "SP", "cidadeNome": "ANGATUBA"}, {"nome": "COMBIO ENERGIA S.A.", "cidade": "Mogi Guacu/SP", "cod": "5410", "label": "COMBIO ENERGIA S.A. MOGI GUACU", "uf": "SP", "cidadeNome": "MOGI GUACU"}, {"nome": "COMBIO ENERGIA S.A.", "cidade": "Piracicaba/SP", "cod": "5419", "label": "COMBIO ENERGIA S.A. PIRACICABA", "uf": "SP", "cidadeNome": "PIRACICABA"}, {"nome": "ESTOQUE CATANDUVA", "cidade": "Catanduva/SP", "cod": "579", "label": "ESTOQUE CATANDUVA", "uf": "SP", "cidadeNome": "CATANDUVA"}, {"nome": "ESTOQUE ITARARE", "cidade": "Itarare/SP", "cod": "4642", "label": "ESTOQUE ITARARE", "uf": "SP", "cidadeNome": "ITARARE"}, {"nome": "FAZENDA LOBO - UBERLANDIA", "cidade": "Uberlandia/MG", "cod": "9564", "label": "FAZENDA LOBO - UBERLANDIA", "uf": "MG", "cidadeNome": "UBERLANDIA"}, {"nome": "FUGINI ALIMENTOS LTDA.", "cidade": "Monte Alto/SP", "cod": "2475", "label": "FUGINI ALIMENTOS LTDA. MONTE ALTO", "uf": "SP", "cidadeNome": "MONTE ALTO"}, {"nome": "INGEL ENERGIA LTDA", "cidade": "Franca/SP", "cod": "6728", "label": "INGEL ENERGIA LTDA FRANCA", "uf": "SP", "cidadeNome": "FRANCA"}, {"nome": "SALMERON ENERGIA RENOVAVEL E PROTECAO AO CLIMA MG LTDA", "cidade": "Passos/MG", "cod": "962", "label": "SALMERON ENERGIA RENOVAVEL E PROTECAO AO CLIMA MG LTDA PASSOS", "uf": "MG", "cidadeNome": "PASSOS"}, {"nome": "SALMERON ENERGIA RENOVAVEL E PROTECAO AO CLIMA MG LTDA", "cidade": "Uberlândia/MG", "cod": "978", "label": "SALMERON ENERGIA RENOVAVEL E PROTECAO AO CLIMA MG LTDA UBERLÂNDIA", "uf": "MG", "cidadeNome": "UBERLÂNDIA"}, {"nome": "SALMERON ENERGIA RENOVÁVEL E PROTEÇÃO AO CLIMA SP LTDA", "cidade": "Taquaritinga/SP", "cod": "8348", "label": "SALMERON ENERGIA RENOVÁVEL E PROTEÇÃO AO CLIMA SP LTDA TAQUARITINGA", "uf": "SP", "cidadeNome": "TAQUARITINGA"}, {"nome": "TERRA NUTRI INDUSTRIA DE SUBSTRATOS AGRICOLAS LTDA", "cidade": "COSMóPOLIS/SP", "cod": "477", "label": "TERRA NUTRI INDUSTRIA DE SUBSTRATOS AGRICOLAS LTDA COSMÓPOLIS", "uf": "SP", "cidadeNome": "COSMÓPOLIS"}, {"nome": "VIDA VERDE INDUSTRIA E COMERCIO DE INSUMOS ORGANICOS LTDA", "cidade": "Mogi Mirim/SP", "cod": "5651", "label": "VIDA VERDE INDUSTRIA E COMERCIO DE INSUMOS ORGANICOS LTDA MOGI MIRIM", "uf": "SP", "cidadeNome": "MOGI MIRIM"}], "motoristas": [{"nome": "ADAIR ALVES DO AMARAL", "placa": "FYX6I21"}, {"nome": "ADEILDO NUNES DE OLIVEIRA", "placa": "TKG3B49"}, {"nome": "ADEILDO NUNES DE OLIVEIRA JUNIOR", "placa": "ELO1D73"}, {"nome": "BRUNO HENRIQUE ARAUJO DOS SANTOS", "placa": "CNI4B98"}, {"nome": "BRUNO NOGAROLI BELOTTI", "placa": "AGY2C80"}, {"nome": "CARLOS DENIS SILVA DE OLIVEIRA", "placa": "CUA8E99"}, {"nome": "CRISTIANO NASCIMENTO ROCHA", "placa": "TLT6C27"}, {"nome": "DAVID RUTZ", "placa": "BRT6C23"}, {"nome": "DIEGO NUNES", "placa": "GJI3J48"}, {"nome": "EVERALDO FORTES DIAS", "placa": "FQP2J88"}, {"nome": "FABIO JULIO PRAIS", "placa": "GJO8J93"}, {"nome": "FABIO PERPETUO PEREZ BERNAL", "placa": "FHV0I34"}, {"nome": "GABRIEL PEREIRA CARDOZO", "placa": "BAX6G60"}, {"nome": "GILBERTO ARAUJO ANDRADE", "placa": "RFC6E01"}, {"nome": "GILSON EVERSON BARBOSA", "placa": "FLW9J76"}, {"nome": "JHONATHAN MATEUS PEREZ COUTO", "placa": "QVG6D69"}, {"nome": "JOAO HENRIQUE DA SILVA CARVALHO", "placa": "BAX6G60"}, {"nome": "JOILSON BUENO CONCEICAO", "placa": "ELO1D73"}, {"nome": "JONATAS FRANCISCO SANTOS", "placa": "END1I49"}, {"nome": "JULIANO DA SILVA", "placa": "BAX6G60"}, {"nome": "KIEFFER RODRIGUES DOS SANTOS", "placa": "FYX6I21"}, {"nome": "LEANDRO DE OLIVEIRA", "placa": "SWS2G79"}, {"nome": "LUIZ CARLOS BIANCHI", "placa": "TLP1A47"}, {"nome": "LUIZ OTAVIO PEREZ", "placa": "TJH7C16"}, {"nome": "MARCELO JESUS DE FREITAS", "placa": "DYB7E59"}, {"nome": "MARCELO RODRIGUES PERES", "placa": "BAZ9J93"}, {"nome": "MARCIO OLIVEIRA DE LIIMA", "placa": "QVI5E85"}, {"nome": "MARCOS ROBERTO PERES", "placa": "TJN8D55"}, {"nome": "Mauro Cesar Narques", "placa": "CNR8B97"}, {"nome": "NAOR CARVALHO DA COSTA", "placa": "BZZ2I43"}, {"nome": "NELSON BRANCALHÃO NETO", "placa": "BAX6G60"}, {"nome": "OLAICON SOUZA ANDRADE", "placa": "DYB7E59"}, {"nome": "PAULO SERGIO DE OLIVEIRA FEITOSA - FILHO", "placa": "CPI1I15"}, {"nome": "PAULO SERGIO GOMES FEITOSA", "placa": "LYT3J26"}, {"nome": "REGINALDO DE OLIVEIRA MELO", "placa": "FJH9170"}, {"nome": "RONALDO PEREIRA NOGUEIRA", "placa": "QVI5E85"}, {"nome": "RONALDO RODRIGUES DE CARVALHO", "placa": "QVI5E85"}, {"nome": "SERGIO FROIS", "placa": "RFC6E01"}, {"nome": "SERGIO LOPES", "placa": "BAI7G86"}, {"nome": "VINICIUS DE LUCAS BRUNO", "placa": "FHH0I74"}, {"nome": "WESLER ANTONIO GIL GONÇALVES", "placa": "GSC3C50"}, {"nome": "WESLEY WENER FREIRE CLAUDINO", "placa": "TMB8B35"}, {"nome": "YCARO GUILHERME DE LIMA DO NASCIMENTO", "placa": "TKG2B08"}], "placas": ["AGY2C80", "BAI7G86", "BAX6G60", "BAZ9J93", "BRT6C23", "BZZ2I43", "CNI4B98", "CNR8B97", "CPI1I15", "CUA8E99", "DYB7E59", "EEE2I75", "ELO1D73", "END1I49", "FHH0I74", "FHV0I34", "FJH9170", "FLW9J76", "FPQ8H97", "FQP2J88", "FYX6I21", "GCK4C94", "GJI3J48", "GJO8788", "GJO8J93", "GSC3C50", "LYT3J26", "QVG6D69", "QVI5E85", "RFC6E01", "SWS2G79", "TJH7C16", "TJN8D55", "TKG2B08", "TKG3B49", "TLP1A47", "TLT6C27", "TMB8B35"], "produtos": ["CASCA DE PINUS", "CASCA DE PINUS DECORATIVA", "CAVACO DE MADEIRA", "LENHA"], "unidades": ["M3", "m³", "sc", "t"], "unidadePorProduto": {"CAVACO DE MADEIRA": "t", "LENHA": "m³", "CASCA DE PINUS": "m³", "CASCA DE PINUS DECORATIVA": "sc"}, "carretas": [{"placa": "APD8962", "prop": "CAVACOS E CAVACOS COMERCIO E TRANSP LTDA"}, {"placa": "APD8964", "prop": "CAVACOS E CAVACOS COMERCIO E TRANSP LTDA"}, {"placa": "CLH3912", "prop": "MAGNANI BENEFICIAMENTO DE MADEIRAS E TRA"}, {"placa": "CLH4265", "prop": "BRANCALHAO TRANSPORTERS LTDA"}, {"placa": "DTE2F49", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE4G92", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE4G94", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE4H35", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE4H37", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE2F81", "prop": "NBN ENERGY EIRELI"}, {"placa": "EFU5105", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5116", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5121", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5126", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5143", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5144", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5162", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5170", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5173", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5181", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5198", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5204", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5209", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B08", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5B25", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B28", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B34", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B35", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5B40", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B46", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B47", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B49", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B50", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B68", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B80", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B89", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B90", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B91", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B93", "prop": "HANNEL HOLDING LTDA"}, {"placa": "EFU5C07", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5C08", "prop": "HANNEL HOLDING LTDA"}, {"placa": "FAC4F02", "prop": "NBN ENERGY LTDA"}, {"placa": "FAC4G92", "prop": "NBN ENERGY LTDA"}, {"placa": "FEE0614", "prop": "ENERGIA CRISTALINA FLORESTAL"}, {"placa": "FFL9566", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FJH5C02", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FJT8202", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FJZ7004", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FTC0424", "prop": "ENERGIA CRISTALINA FLORESTAL"}, {"placa": "FTU6I86", "prop": "HBJ BIOMASSA LTDA"}, {"placa": "FVT9115", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FWO1644", "prop": "ENERGIA CRISTALINA FLORESTAL"}, {"placa": "FYN8811", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FYW7587", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "GAU7F77", "prop": "HBJ BIOMASSA LTDA"}, {"placa": "GET8580", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "GEX5A45", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "GFA8F88", "prop": "HBJ BIOMASSA LTDA"}, {"placa": "GHF0F52", "prop": "HBJ BIOMASSA LTDA"}, {"placa": "GIJ7I73", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "GJG4C32", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "GIH4C67", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "HZC1207", "prop": "HANNEL HOLDING LTDA"}, {"placa": "MSD8G25", "prop": "HANNEL HOLDING LTDA"}, {"placa": "PQM9B68", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "PQM9C28", "prop": "NBN ENERGY LTDA"}, {"placa": "PQM9C68", "prop": "NBN ENERGY LTDA"}, {"placa": "PQM9C88", "prop": "HANNEL HOLDING LTDA"}, {"placa": "PQM9D28", "prop": "HANNEL HOLDING LTDA"}, {"placa": "PQN0058", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "SDX3D41", "prop": "NBN ENERGY LTDA"}, {"placa": "SDX3D43", "prop": "NBN ENERGY LTDA"}, {"placa": "TAK6I17", "prop": "NBN ENERGY LTDA (PG)"}, {"placa": "TAL1H69", "prop": "NBN ENERGY LTDA (PG)"}, {"placa": "TAM4F44", "prop": "NBN ENERGY LTDA (PG)"}, {"placa": "TAM5B66", "prop": "NBN ENERGY LTDA (PG)"}, {"placa": "TIS0I63", "prop": "NBN ENERGY LTDA"}, {"placa": "TIS4B06", "prop": "NBN ENERGY LTDA"}, {"placa": "TIX8E44", "prop": "NBN ENERGY LTDA"}, {"placa": "TIZ6G37", "prop": "NBN ENERGY LTDA"}, {"placa": "TMJ8F85", "prop": "NBN ENERGY LTDA"}, {"placa": "CLH3332", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "CLH3734", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "BUD2056", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "CLH3766", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "CLH3598", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "ECZ9087", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "CLH3I89", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FFM3909", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "FWV3399", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5106", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B65", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B75", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "DTE2574", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B44", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B92", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5168", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5178", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5B97", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "EFU5159", "prop": "BRANCALEAO BIOMASSA LTDA"}, {"placa": "BWD5744", "prop": "ENERGIA CRISTALINA FLORESTAL LTDA"}, {"placa": "AGB9112", "prop": "HANNEL HOLDING LTDA"}, {"placa": "BTS1F67", "prop": "HANNEL HOLDING LTDA"}, {"placa": "BTS1F71", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE2550", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE2573", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE2F30", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DTE2F34", "prop": "HANNEL HOLDING LTDA"}, {"placa": "GFK6C75", "prop": "HANNEL HOLDING LTDA"}, {"placa": "GUT3457", "prop": "HANNEL HOLDING LTDA"}, {"placa": "OKF6G02", "prop": "HANNEL HOLDING LTDA"}, {"placa": "DPE5E70", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B13", "prop": "NBN ENERGY LTDA"}, {"placa": "EFU5B56", "prop": "NBN ENERGY LTDA"}]};
-</script>
+<script src="dados.js"></script>
 <script>
 const D = window.DADOS || {origens:[],destinos:[],motoristas:[],placas:[],produtos:[],unidades:[]};
 let passo = 1;
+
+/* ===== Supabase ===== */
+let supa=null;
+try{
+  if(window.supabase && window.SUPA_URL && window.SUPA_KEY){
+    supa=window.supabase.createClient(window.SUPA_URL, window.SUPA_KEY);
+  }
+}catch(e){ console.warn('Supabase não iniciou:', e); }
+
+/* Puxa os cadastros do banco e atualiza as listas (origens, destinos, etc).
+   Se o banco não responder, mantém as listas do dados.js (fallback). */
+async function carregarCadastros(){
+  if(!supa) return;
+  try{
+    const [forn,cli,prod,mot,vei]=await Promise.all([
+      supa.from('fornecedores').select('nome,cidade,uf,cod').eq('ativo',true),
+      supa.from('clientes').select('nome,cidade,uf,cod').eq('ativo',true),
+      supa.from('produtos').select('nome,unidade').eq('ativo',true),
+      supa.from('motoristas').select('nome,placa').eq('ativo',true),
+      supa.from('veiculos').select('placa,tipo,proprietario').eq('ativo',true),
+    ]);
+    if(forn.data && forn.data.length){
+      D.origens=forn.data.map(f=>({nome:f.nome,cidade:f.cidade||'',uf:f.uf||'',cod:f.cod||'',
+        label: (f.nome+(f.cidade&&!f.nome.toUpperCase().includes((f.cidade||'').toUpperCase())?' - '+f.cidade:'')).toUpperCase(), cidadeNome:(f.cidade||'').toUpperCase()}));
+    }
+    if(cli.data && cli.data.length){
+      D.destinos=cli.data.map(c=>({nome:c.nome,cidade:c.cidade||'',uf:c.uf||'',cod:c.cod||'',
+        label: (c.nome+(c.cidade&&!c.nome.toUpperCase().includes((c.cidade||'').toUpperCase())?' '+c.cidade:'')).toUpperCase(), cidadeNome:(c.cidade||'').toUpperCase()}));
+    }
+    if(prod.data && prod.data.length){
+      D.produtos=prod.data.map(p=>p.nome);
+      D.unidadePorProduto={}; prod.data.forEach(p=>{ if(p.unidade) D.unidadePorProduto[p.nome]=p.unidade; });
+    }
+    if(mot.data && mot.data.length){ D.motoristas=mot.data.map(m=>({nome:m.nome,placa:m.placa||''})); }
+    if(vei.data && vei.data.length){
+      D.placas=vei.data.filter(v=>v.tipo==='cavalo').map(v=>v.placa);
+      D.carretas=vei.data.filter(v=>v.tipo==='carreta').map(v=>({placa:v.placa,prop:v.proprietario||''}));
+    }
+  }catch(e){ console.warn('Falha ao carregar cadastros do banco, usando lista local:', e); }
+}
+
+/* Envia a viagem finalizada ao banco (viagem + cargas + fotos no Storage). */
+async function enviarViagemSupabase(d){
+  if(!supa) return {ok:false, motivo:'sem-conexao'};
+  try{
+    // 1) cria a viagem
+    const kmIni=parseInt((d.kmIni||'').replace(/\D/g,''),10)||null;
+    const kmFim=parseInt((d.kmFim||'').replace(/\D/g,''),10)||null;
+    const {data:v, error:ev}=await supa.from('viagens').insert({
+      n_controle:d.nControle, nf:d.nf||null, origem:d.origem||null, destino:d.destino||null,
+      produto:(d.produtos&&d.produtos[0])||null, peso:parseFloat((d.qtdEntregue||'').replace('.','').replace(',','.'))||null,
+      unidade:d.unEntregue||null, data_carregamento:d.dataCarreg||null, data_entrega:d.dataEntrega||null,
+      motorista:d.motorista||null, placa:d.placa||null, carreta1:d.carreta1||null, dolly:d.dolly||null, carreta2:d.carreta2||null,
+      km_inicial:kmIni, km_final:kmFim, km_rodado:(kmFim&&kmIni)?(kmFim-kmIni):null,
+      observacoes:d.obs||null, recebimento:d.recebimento||null, assinatura_motorista:d.assinMot||null
+    }).select('id').single();
+    if(ev) throw ev;
+    const viagemId=v.id;
+
+    // 2) monta a lista de cargas (principal + inserções), na mesma ordem das fotos
+    const cargas=[{
+      ordem:1, romaneio:d.nControle, nf:d.nf,
+      peso:parseFloat((d.qtdEntregue||'').replace('.','').replace(',','.'))||null, unidade:d.unEntregue,
+      produto:(d.produtos&&d.produtos[0])||null, origem:d.origem, destino:d.destino
+    }];
+    (d.insercoes||[]).forEach((x,i)=>cargas.push({
+      ordem:i+2, romaneio:x.romaneio, nf:x.nf,
+      peso:parseFloat((x.peso||'').replace('.','').replace(',','.'))||null, unidade:x.un,
+      produto:x.produto, origem:x.origem, destino:x.destino
+    }));
+
+    // 3) sobe as fotos (uma por carga) no Storage e guarda o caminho
+    const fotos=d.fotosCanhoto||[];
+    for(let i=0;i<cargas.length;i++){
+      const dataUrl=fotos[i];
+      if(dataUrl){
+        try{
+          const blob=await (await fetch(dataUrl)).blob();
+          const path=viagemId+'/carga'+(i+1)+'_'+Date.now()+'.jpg';
+          const {error:eu}=await supa.storage.from('canhotos').upload(path, blob, {contentType:blob.type||'image/jpeg', upsert:true});
+          if(!eu) cargas[i].foto_canhoto_path=path;
+        }catch(fe){ console.warn('falha foto carga '+(i+1), fe); }
+      }
+    }
+
+    // 4) grava as cargas
+    const {error:ec}=await supa.from('cargas').insert(cargas.map(c=>({...c, viagem_id:viagemId})));
+    if(ec) throw ec;
+
+    return {ok:true, id:viagemId};
+  }catch(e){
+    console.warn('Erro ao enviar viagem ao banco:', e);
+    return {ok:false, motivo:(e&&e.message)||'erro'};
+  }
+}
 
 /* ---------- utils ---------- */
 function norm(s){return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();}
@@ -709,7 +839,7 @@ function coletarInsHerdado(){
     un:x.un||pUn, produto:x.produto||pPro, origem:x.origem||pOri, destino:x.destino||pDes
   }));
 }
-function finalizarViagem(){
+async function finalizarViagem(){
   // garante que o valor do campo em edição foi confirmado (iOS pode segurar o último dígito)
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const d=coletar();
@@ -733,19 +863,27 @@ function finalizarViagem(){
   if(fim<=ini){ toast('O Km final tem que ser maior que o inicial'); $('kmFim').classList.add('err'); $('kmFim').focus(); return; }
   if(!todasFotosTiradas()){ toast('Tire a foto do canhoto de cada carga'); return; }
   d.fotosCanhoto=fotosCanhoto.slice();
-  // salva localmente, mas nunca deixa um erro de armazenamento travar o finalizar
+
+  // trava o botão e mostra "enviando" enquanto fala com o banco
+  const fb=$('finalizar'); if(fb){ fb.classList.add('is-disabled'); fb.textContent='Enviando...'; }
+
+  // envia ao banco central (Supabase)
+  const res=await enviarViagemSupabase(d);
+
+  // guarda uma cópia local também (backup no aparelho)
   try{
+    const leve={...d}; delete leve.fotosCanhoto; // não enche o localStorage com fotos
+    leve.enviadoAoBanco=res.ok;
     const fichas=JSON.parse(localStorage.getItem('rom_fichas')||'[]');
-    fichas.push(d);
+    fichas.push(leve);
     localStorage.setItem('rom_fichas',JSON.stringify(fichas));
-  }catch(e){
-    // localStorage cheio (fotos grandes) ou indisponível — guarda ao menos sem as fotos
-    try{
-      const leve={...d}; delete leve.fotosCanhoto;
-      const fichas=JSON.parse(localStorage.getItem('rom_fichas')||'[]');
-      fichas.push(leve);
-      localStorage.setItem('rom_fichas',JSON.stringify(fichas));
-    }catch(_){ /* segue mesmo assim */ }
+  }catch(_){ /* segue mesmo assim */ }
+
+  if(!res.ok){
+    // não conseguiu enviar — avisa, mas não perde o trabalho
+    if(fb){ fb.classList.remove('is-disabled'); fb.textContent='✅ FINALIZAR VIAGEM'; }
+    toast('Sem internet? A viagem não foi enviada. Tente de novo.');
+    return;
   }
   mostrarFinalizada(d);
 }
@@ -784,8 +922,25 @@ document.addEventListener('touchend',e=>{
   }
 },{passive:true});
 
-/* start */
-irPara(1);
+/* ===== Tela inicial: escolha de perfil ===== */
+function abrirMotorista(){
+  document.getElementById('telaInicial').style.display='none';
+  document.getElementById('appMotorista').style.display='';
+  irPara(1);
+  carregarCadastros(); // puxa origens/destinos/etc do Supabase (se conectado)
+}
+document.getElementById('btnMotorista').addEventListener('click',abrirMotorista);
+document.getElementById('btnAdministrador').addEventListener('click',()=>{
+  const s=prompt('Senha de administrador:');
+  if(s===null) return;
+  if(s===window.ADMIN_SENHA){
+    location.href='painel.html';
+  } else {
+    alert('Senha incorreta.');
+  }
+});
+
+/* start: fica na tela inicial; o app só abre ao escolher Motorista */
 </script>
 </body>
 </html>
