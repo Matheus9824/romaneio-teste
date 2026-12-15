@@ -374,6 +374,43 @@ try{
   }
 }catch(e){ console.warn('Supabase não iniciou:', e); }
 
+/* ===== Programação do dia ===== */
+let programacaoHoje = []; // linhas da programação de hoje
+async function carregarProgramacao(){
+  if(!supa) return;
+  try{
+    const hoje=new Date().toISOString().slice(0,10);
+    const {data}=await supa.from('programacao').select('*').eq('data_programacao',hoje);
+    programacaoHoje = data || [];
+  }catch(e){ console.warn('programação não carregou', e); programacaoHoje=[]; }
+}
+// normaliza placa pra comparar (sem espaço/traço, maiúsculo)
+function normPlaca(p){ return (p||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+// quando a placa do cavalo é definida, tenta achar na programação do dia
+function aplicarProgramacao(placa){
+  const alvo=normPlaca(placa);
+  const achados=programacaoHoje.filter(r=>normPlaca(r.placa)===alvo);
+  if(achados.length===0){ return; } // nada programado: motorista preenche na mão
+  if(achados.length===1){ preencherDaProgramacao(achados[0]); return; }
+  // várias viagens pra mesma placa hoje: deixa o motorista escolher
+  escolherProgramacao(achados);
+}
+function preencherDaProgramacao(r){
+  if(r.motorista) $('motorista').value=r.motorista;
+  // guarda origem/destino pra usar na tela 2
+  progSelecionada = r;
+}
+let progSelecionada = null;
+function escolherProgramacao(lista){
+  // monta um seletor simples (prompt com as rotas)
+  let msg='Esta placa tem mais de uma viagem hoje. Qual você está fazendo?\n\n';
+  lista.forEach((r,i)=>{ msg+=(i+1)+') '+(r.origem||'?')+'  →  '+(r.destino||r.cliente||'?')+'\n'; });
+  const esc=prompt(msg+'\nDigite o número:');
+  const idx=parseInt(esc,10)-1;
+  if(idx>=0 && idx<lista.length){ preencherDaProgramacao(lista[idx]); }
+  else { preencherDaProgramacao(lista[0]); }
+}
+
 /* Puxa os cadastros do banco e atualiza as listas (origens, destinos, etc).
    Se o banco não responder, mantém as listas do dados.js (fallback). */
 async function carregarCadastros(){
@@ -529,8 +566,12 @@ const carretaItems=(D.carretas||[]).map(c=>({placa:c.placa, prop:c.prop||''}));
 
 /* Tela 1 — subtítulo fixo indicando o tipo (Cavalo / Carreta) */
 autocomplete('placa', placaItems, it=>it.placa, ()=>'Cavalo', it=>{
-  const m=D.motoristas.find(mm=>mm.placa===it.placa); if(m) $('motorista').value=m.nome;
+  // 1º tenta a programação do dia; se não houver, usa o cadastro
+  aplicarProgramacao(it.placa);
+  if(!$('motorista').value){ const m=D.motoristas.find(mm=>mm.placa===it.placa); if(m) $('motorista').value=m.nome; }
 });
+// também dispara ao digitar a placa manualmente e sair do campo
+$('placa').addEventListener('blur',()=>{ if($('placa').value.trim()) aplicarProgramacao($('placa').value.trim()); });
 /* Carreta 1 e 2 usam a lista própria de placas de carreta */
 autocomplete('carreta1', carretaItems, it=>it.placa, ()=>'Carreta');
 autocomplete('carreta2', carretaItems, it=>it.placa, ()=>'Carreta');
@@ -701,6 +742,12 @@ function coletarIns(){
 /* ---------- Navegação entre telas ---------- */
 function irPara(n){
   passo=n;
+  // ao entrar na Tela 2, se houver programação da placa, pré-preenche origem/destino (editável)
+  if(n===2 && progSelecionada){
+    if(progSelecionada.origem && !$('origem').value) $('origem').value=progSelecionada.origem;
+    const dest = progSelecionada.destino || [progSelecionada.cliente, progSelecionada.unidade].filter(Boolean).join(' ');
+    if(dest && !$('destino').value) $('destino').value=dest;
+  }
   if(n===3) sincronizarParaRevisao(); // sempre reflete as cargas atuais (fotos, tickets, resumo)
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   ['scPlacas','scCarga','scRevisao'][n-1] && $(['scPlacas','scCarga','scRevisao'][n-1]).classList.add('active');
@@ -717,7 +764,12 @@ function renderNav(){
     nav.innerHTML='<button class="btn btn-primary" id="n1">Seguir →</button>';
     $('n1').onclick=()=>{
       const p=$('placa'); if(!p.value.trim()){p.classList.add('err');toast('Informe a placa do cavalo');p.focus();return;}
-      p.classList.remove('err'); irPara(2);
+      p.classList.remove('err');
+      // motorista obrigatório (vem da programação ou o motorista digita)
+      const mot=$('motorista');
+      if(!mot.value.trim()){ mot.classList.add('err'); toast('Informe o nome do motorista'); mot.focus(); return; }
+      mot.classList.remove('err');
+      irPara(2);
     };
   } else if(passo===2){
     nav.innerHTML='<button class="btn btn-ghost sm" id="nback">← Voltar</button><button class="btn btn-primary" id="n2">Seguir →</button>';
@@ -928,6 +980,7 @@ document.addEventListener('touchend',e=>{
 /* start: abre direto no romaneio do motorista */
 irPara(1);
 carregarCadastros(); // puxa origens/destinos/etc do Supabase (se conectado)
+carregarProgramacao(); // puxa a programação do dia (placa -> motorista/origem/destino)
 </script>
 </body>
 </html>
