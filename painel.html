@@ -217,6 +217,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button class="btn btn-ghost btn-sm" id="btnProgramacao">Programação</button>
       <button class="btn btn-ghost btn-sm" id="btnCadastros">Cadastros</button>
       <button class="btn btn-ghost btn-sm" id="btnAtualizar">Atualizar</button>
       <button class="btn btn-ghost btn-sm" id="btnExcel">Exportar</button>
@@ -281,6 +282,33 @@
       </div>
       <div id="cadForm"></div>
       <div id="cadLista"><div class="loading">Carregando…</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PROGRAMAÇÃO -->
+<div class="modal-bg" id="progBg">
+  <div class="modal" style="max-width:920px">
+    <div class="modal-top">
+      <h2>Programação do dia</h2>
+      <button class="modal-x" id="progX">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cad-form">
+        <div class="row" style="align-items:center">
+          <div class="fld"><label>Data da programação</label><input type="date" id="progData"></div>
+          <div class="fld" style="flex:2">
+            <label>Importar planilha (.xlsx) do dia</label>
+            <input type="file" id="progArquivo" accept=".xlsx,.xls">
+          </div>
+          <button class="cad-add" id="progImportar">Importar</button>
+        </div>
+        <div style="font-size:12px;color:var(--faint);margin-top:8px">
+          Colunas esperadas: Placa Cavalo · Motorista · Tipo · Saída · Cliente · Unidade · Volume · Peso NF · Observação.
+          Ao importar, substitui a programação daquela data.
+        </div>
+      </div>
+      <div id="progLista"><div class="loading">Selecione uma data.</div></div>
     </div>
   </div>
 </div>
@@ -685,6 +713,89 @@ async function toggleCad(id, ativar){
     if(error) throw error;
     carregarCad();
   }catch(e){ alert('Não foi possível: '+(e.message||e)); }
+}
+
+/* ================= PROGRAMAÇÃO ================= */
+$('btnProgramacao').addEventListener('click',()=>{
+  $('progBg').classList.add('show');
+  if(!$('progData').value) $('progData').value=new Date().toISOString().slice(0,10);
+  carregarProgLista();
+});
+$('progX').addEventListener('click',()=>$('progBg').classList.remove('show'));
+$('progBg').addEventListener('click',e=>{ if(e.target===$('progBg')) $('progBg').classList.remove('show'); });
+$('progData').addEventListener('change',carregarProgLista);
+
+// pega um valor da linha tentando vários nomes de coluna (tolerante a acentos/caixa)
+function col(row, nomes){
+  const chaves=Object.keys(row);
+  for(const nome of nomes){
+    const alvo=nome.toLowerCase().replace(/[^a-z0-9]/g,'');
+    const k=chaves.find(c=>c.toLowerCase().replace(/[^a-z0-9]/g,'')===alvo);
+    if(k!==undefined && row[k]!=null && String(row[k]).trim()!=='') return String(row[k]).trim();
+  }
+  return '';
+}
+
+$('progImportar').addEventListener('click',async ()=>{
+  const data=$('progData').value;
+  if(!data){ alert('Escolha a data da programação.'); return; }
+  const f=$('progArquivo').files[0];
+  if(!f){ alert('Selecione a planilha (.xlsx).'); return; }
+  try{
+    const buf=await f.arrayBuffer();
+    const wb=XLSX.read(buf,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const linhas=XLSX.utils.sheet_to_json(ws,{defval:''});
+    if(!linhas.length){ alert('A planilha está vazia.'); return; }
+    const regs=linhas.map(r=>{
+      const cliente=col(r,['Cliente']);
+      const unidade=col(r,['Unidade']);
+      const placa=col(r,['Placa Cavalo','Placa','Cavalo']);
+      if(!placa) return null;
+      return {
+        data_programacao:data,
+        placa:placa,
+        motorista:col(r,['Motorista']),
+        tipo:col(r,['Tipo']),
+        origem:col(r,['Saída','Saida','Origem']),
+        cliente:cliente,
+        unidade:unidade,
+        destino:[cliente,unidade].filter(Boolean).join(' '),
+        volume:col(r,['Volume']),
+        peso_nf:col(r,['Peso NF','Peso','PesoNF']),
+        observacao:col(r,['Observação','Observacao','Obs'])
+      };
+    }).filter(Boolean);
+    if(!regs.length){ alert('Nenhuma linha válida (precisa ter Placa Cavalo).'); return; }
+    // substitui a programação daquela data
+    await supa.from('programacao').delete().eq('data_programacao',data);
+    const {error}=await supa.from('programacao').insert(regs);
+    if(error) throw error;
+    alert(regs.length+' viagem(ns) programada(s) para '+data.split('-').reverse().join('/')+'.');
+    $('progArquivo').value='';
+    carregarProgLista();
+  }catch(e){ alert('Erro ao importar: '+(e.message||e)); }
+});
+
+async function carregarProgLista(){
+  if(!supa){ $('progLista').innerHTML='<div class="vazio">Sem conexão.</div>'; return; }
+  const data=$('progData').value;
+  if(!data){ $('progLista').innerHTML='<div class="vazio">Escolha a data.</div>'; return; }
+  $('progLista').innerHTML='<div class="loading">Carregando…</div>';
+  try{
+    const {data:regs,error}=await supa.from('programacao').select('*').eq('data_programacao',data).order('placa',{ascending:true});
+    if(error) throw error;
+    if(!regs || !regs.length){ $('progLista').innerHTML='<div class="vazio">Nenhuma viagem programada para esta data. Importe a planilha acima.</div>'; return; }
+    let h='<div style="font-size:13px;color:var(--muted);margin:4px 0 10px">'+regs.length+' viagem(ns) programada(s)</div>';
+    h+='<table><thead><tr><th>Placa</th><th>Motorista</th><th>Origem</th><th>Destino</th><th>Peso NF</th></tr></thead><tbody>';
+    regs.forEach(r=>{
+      h+='<tr><td data-l="Placa"><b>'+esc(r.placa)+'</b></td><td data-l="Motorista">'+esc(r.motorista||'—')+'</td>'+
+         '<td data-l="Origem">'+esc(r.origem||'—')+'</td><td data-l="Destino">'+esc(r.destino||r.cliente||'—')+'</td>'+
+         '<td data-l="Peso NF">'+esc(r.peso_nf||'—')+'</td></tr>';
+    });
+    h+='</tbody></table>';
+    $('progLista').innerHTML=h;
+  }catch(e){ $('progLista').innerHTML='<div class="vazio">Erro: '+esc(e.message||e)+'</div>'; }
 }
 </script>
 </body>
