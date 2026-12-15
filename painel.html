@@ -22,10 +22,14 @@
   a{color:var(--accent)}
 
   /* login */
-  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
-    background:radial-gradient(1100px 560px at 50% -5%, #1c2e10 0%, var(--bg) 58%)}
-  .login-card{background:linear-gradient(180deg,#1b2912 0%,var(--card) 100%);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:0;max-width:380px;width:100%;overflow:hidden}
-  .login-head{padding:38px 34px 14px;border-bottom:1px solid var(--line);text-align:center}
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:flex-end;padding:24px 6vw;position:relative;overflow:hidden;background:#0e1609}
+  /* camadas de fundo que trocam */
+  .bg-layer{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.6s ease;transform:scale(1.06);filter:blur(3px) brightness(.55) saturate(1.05)}
+  .bg-layer.on{opacity:1}
+  /* véu verde por cima pra dar identidade e contraste */
+  .login-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg, rgba(14,22,9,.55) 0%, rgba(14,22,9,.35) 45%, rgba(20,31,12,.78) 100%);pointer-events:none}
+  .login-card{position:relative;z-index:2;background:rgba(22,33,14,.72);backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1);border:1px solid rgba(140,185,30,.22);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.55);padding:0;max-width:390px;width:100%;overflow:hidden}
+  .login-head{padding:38px 34px 14px;border-bottom:1px solid rgba(140,185,30,.15);text-align:center}
   .login-tree{width:58px;height:58px;margin:0 auto 14px;display:block;filter:drop-shadow(0 4px 10px rgba(140,185,30,.25))}
   .login-brand{font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1}
   .login-brand .b1{color:#7a8b3c}
@@ -162,6 +166,8 @@
 
 <!-- LOGIN -->
 <div class="login-wrap" id="loginWrap">
+  <div class="bg-layer" id="bgA"></div>
+  <div class="bg-layer" id="bgB"></div>
   <div class="login-card">
     <div class="login-head">
       <svg class="login-tree" viewBox="0 0 120 120" fill="none" aria-hidden="true">
@@ -306,6 +312,33 @@ function entrar(){
 $('btnEntrar').addEventListener('click',entrar);
 $('senha').addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); });
 if(sessionStorage.getItem('rom_admin')==='1'){ /* já logado nesta sessão */ setTimeout(mostrarPainel,0); }
+
+/* ---------- Fundo rotativo do login (troca a cada 10 min, com desfoque) ---------- */
+// Coloque suas fotos no repositório com estes nomes. Pode ter quantas quiser (bg1, bg2, bg3...).
+const BG_IMAGENS = ['bg1.jpg','bg2.jpg','bg3.jpg'];
+// Gradiente de reserva, usado se uma foto não existir ainda:
+const BG_FALLBACK = 'linear-gradient(135deg,#1c2e10 0%,#2a3a16 40%,#44551f 100%)';
+(function fundoLogin(){
+  const a=$('bgA'), b=$('bgB'); if(!a||!b) return;
+  let i=0, atual=a, proximo=b;
+  function aplica(el, src){
+    // tenta a imagem; se falhar, usa o gradiente
+    const img=new Image();
+    img.onload=()=>{ el.style.backgroundImage="url('"+src+"')"; };
+    img.onerror=()=>{ el.style.backgroundImage=BG_FALLBACK; };
+    img.src=src;
+    el.style.backgroundImage=BG_FALLBACK; // mostra algo já de cara
+  }
+  aplica(atual, BG_IMAGENS[0]); atual.classList.add('on');
+  if(BG_IMAGENS.length>1){
+    setInterval(()=>{
+      i=(i+1)%BG_IMAGENS.length;
+      aplica(proximo, BG_IMAGENS[i]);
+      proximo.classList.add('on'); atual.classList.remove('on');
+      const t=atual; atual=proximo; proximo=t;
+    }, 10*60*1000); // 10 minutos
+  }
+})();
 
 $('btnSair').addEventListener('click',()=>{ sessionStorage.removeItem('rom_admin'); location.reload(); });
 
