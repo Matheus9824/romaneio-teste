@@ -3,21 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ficha de Controle - Romaneio Digital</title>
+<title>HBJ Biomassa · Romaneio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f4f5f7; --card:#fff; --ink:#1a1a1a; --muted:#6b7280;
-    --line:#d1d5db; --line2:#e5e7eb; --accent:#1e3a5f; --accentdark:#15293f;
-    --head:#374151; --ok:#16a34a; --okbg:#ecfdf5; --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+    --bg:#f3f6ee; --card:#fff; --ink:#1c2614; --muted:#6b7557;
+    --line:#d3dcc4; --line2:#e6ecdb; --accent:#5a6e2a; --accentdark:#45551f;
+    --head:#3d4a28; --ok:#5a8a1a; --okbg:#f0f7e4; --shadow:0 1px 3px rgba(40,60,20,.1),0 1px 2px rgba(40,60,20,.06);
+    --grad:linear-gradient(135deg,#8cb91e 0%,#6b7d2f 100%);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4;-webkit-text-size-adjust:100%}
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4;-webkit-text-size-adjust:100%}
   .wrap{max-width:900px;margin:0 auto;padding:12px;padding-bottom:90px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);margin-bottom:14px;overflow:visible}
 
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent);color:#fff;padding:12px 14px;border-radius:10px 10px 0 0}
-  .topbar h1{font-size:17px;margin:0;letter-spacing:.5px;font-weight:700}
+  .topbar{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#2a3a16 0%,#3d4a28 100%);color:#fff;padding:13px 16px;border-radius:12px 12px 0 0}
+  .topbar-tree{width:34px;height:34px;flex-shrink:0}
+  .topbar-txt{display:flex;flex-direction:column;line-height:1.2}
+  .topbar h1{font-size:17px;margin:0;letter-spacing:-.2px;font-weight:800}
+  .topbar-txt span{font-size:12px;opacity:.75;font-weight:500}
 
   /* stepper */
   .steps{display:flex;gap:6px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;margin-bottom:14px}
@@ -174,8 +181,21 @@
 <div class="wrap">
 
   <div class="topbar">
-    <h1>FICHA DE CONTROLE</h1>
-    <span style="font-size:13px;opacity:.85" id="subtitulo">Romaneio Digital</span>
+    <svg class="topbar-tree" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3d82a"/><stop offset=".5" stop-color="#9fc323"/><stop offset="1" stop-color="#7a9b1e"/></linearGradient>
+        <linearGradient id="mh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9d12e"/><stop offset="1" stop-color="#7f9a2a"/></linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r="56" fill="url(#mr)"/><circle cx="60" cy="60" r="46" fill="#fff"/>
+      <path d="M26 80 Q60 66 94 80 Q60 90 26 80 Z" fill="url(#mh)"/>
+      <circle cx="60" cy="52" r="23" fill="#eaf3c2"/>
+      <circle cx="51" cy="46" r="15" fill="#b7d13a"/><circle cx="69" cy="48" r="14" fill="#8bb52b"/><circle cx="60" cy="38" r="13" fill="#a7c932"/>
+      <path d="M59 78 L59 52 M59 58 L52 50 M59 62 L66 54 M59 55 L54 49 M59 60 L64 55" stroke="#5c6b35" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div class="topbar-txt">
+      <h1>HBJ Biomassa</h1>
+      <span id="subtitulo">Ficha de Controle</span>
+    </div>
   </div>
   <div class="steps">
     <div class="step active" data-n="1" id="st1">Placas</div>
