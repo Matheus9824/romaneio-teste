@@ -370,7 +370,9 @@ async function carregarViagens(){
       (cs||[]).forEach(c=>{ (cargasPorViagem[c.viagem_id]=cargasPorViagem[c.viagem_id]||[]).push(c); });
     }
     viagens=(vs||[]).map(v=>({...v, cargas:cargasPorViagem[v.id]||[]}));
-    renderKpis(); aplicarFiltros();
+    renderKpis();
+    if(!filtroInicialAplicado){ aplicarFiltroPadrao(); filtroInicialAplicado=true; }
+    else { aplicarFiltros(); }
     $('subInfo').textContent=viagens.length+' viagem(ns) no total · atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   }catch(e){
     $('listaArea').innerHTML='<div class="vazio">Erro ao carregar: '+esc(e.message||e)+'</div>';
@@ -400,8 +402,16 @@ function renderKpis(){
 function kpi(lbl,val,cls){ return '<div class="kpi '+cls+'"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div></div>'; }
 
 /* ---------- FILTROS ---------- */
+let filtroInicialAplicado=false;
 ['fBusca','fDe','fAte','fStatus'].forEach(id=>$(id).addEventListener('input',aplicarFiltros));
 $('btnLimparF').addEventListener('click',()=>{ ['fBusca','fDe','fAte','fStatus'].forEach(id=>$(id).value=''); aplicarFiltros(); });
+
+// abertura: já mostra o que precisa de atenção hoje (viagens de hoje + a conferir)
+function aplicarFiltroPadrao(){
+  const hoje=new Date().toISOString().slice(0,10);
+  $('fDe').value=hoje; $('fAte').value=hoje; $('fStatus').value='a_conferir';
+  aplicarFiltros();
+}
 
 function aplicarFiltros(){
   const q=($('fBusca').value||'').toLowerCase().trim();
