@@ -133,7 +133,8 @@
   .carga-box{border-top:1px solid var(--line2);padding:16px 0}
   .carga-box .tag{display:block;font-weight:600;margin-bottom:12px}
   .foto-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:16px}
-  .foto-thumb{padding:0;border:none;background:#dfe4d8;border-radius:8px;overflow:hidden;cursor:pointer;aspect-ratio:3/4}
+  .doc-foto{margin:0} .doc-foto figcaption{font-size:13px;font-weight:500;margin-top:6px}
+  .foto-thumb{width:100%;padding:0;border:none;background:#dfe4d8;border-radius:8px;overflow:hidden;cursor:pointer;aspect-ratio:3/4}
   .foto-thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .sem-foto{color:var(--muted);font-size:14px;margin-top:14px}
   .status-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -778,7 +779,7 @@ function abrirDetalhe(v){
     '<div class="det-grid" style="margin-top:20px">'+
     det('Motorista', v.motorista)+det('Placa do cavalo', v.placa)+
     det('Nota', v.nf)+'<div class="det"><div class="k">Peso</div><div class="v">'+pesoTxt(v)+'</div></div>'+
-    '</div><h3>'+(varias?'Cargas e canhotos':'Canhoto')+'</h3>';
+    '</div><h3>'+(varias?'Cargas e documentos':'Documentos')+'</h3>';
   cargas.forEach((c,i)=>{
     if(varias) h+='<div class="carga-box"><span class="tag">Carreta '+(c.ordem||i+1)+'</span>'+rotaHtml(c.origem,c.destino)+
        '<div class="det-grid" style="margin-top:14px">'+
@@ -786,12 +787,14 @@ function abrirDetalhe(v){
        det('Peso', (c.peso!=null?brPeso(c.peso)+' '+unid(c.unidade):'-'))+det('Produto', c.produto)+'</div>';
     if(c.foto_canhoto_path){
       h+='<div class="foto-grid">';
-      String(c.foto_canhoto_path).split(';').filter(Boolean).forEach((p,fi)=>{
+      String(c.foto_canhoto_path).split(';').filter(Boolean).forEach(p=>{
         const url=esc(window.SUPA_URL+'/storage/v1/object/public/canhotos/'+p);
-        h+='<button type="button" class="foto-thumb" data-full="'+url+'"><img src="'+url+'" alt="Canhoto da carreta '+(i+1)+', foto '+(fi+1)+'"></button>';
+        // o tipo vem no nome do arquivo; fotos antigas eram sempre do canhoto
+        const nome={romaneio:'Romaneio',ticket:'Ticket de pesagem'}[(p.match(/_(romaneio|ticket)_/)||[])[1]]||'Canhoto';
+        h+='<figure class="doc-foto"><button type="button" class="foto-thumb" data-full="'+url+'"><img src="'+url+'" alt="'+nome+' da carreta '+(i+1)+'"></button><figcaption>'+nome+'</figcaption></figure>';
       });
       h+='</div>';
-    }else h+='<div class="sem-foto">Sem foto do canhoto.</div>';
+    }else h+='<div class="sem-foto">Sem fotos dos documentos.</div>';
     if(varias) h+='</div>';
   });
   if(!cargas.length) h+='<div class="sem-foto">Nenhuma carga registrada nesta viagem.</div>';
@@ -851,7 +854,7 @@ async function excluirViagem(v){
 }
 
 /* ---------- PENDÊNCIA COM MOTIVO ---------- */
-const MOTIVOS=['Canhoto ilegível','Canhoto sem assinatura','Peso diferente da nota','Falta foto','Km incorreto'];
+const MOTIVOS=['Canhoto ilegível','Canhoto sem assinatura','Peso diferente da nota','Falta documento','Km incorreto'];
 function pedirMotivo(v){
   $('modalPe').innerHTML='<div class="motivos">'+MOTIVOS.map(m=>'<button type="button">'+m+'</button>').join('')+'</div>'+
     '<label for="motivo">Qual é a pendência?</label><textarea id="motivo" style="margin:6px 0 10px"></textarea>'+
