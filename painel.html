@@ -151,6 +151,18 @@
   .selo.falta{color:var(--warn);background:var(--warnbg)}
   .selo.fora{color:#2f4a63;background:#e6edf4}
   .dia{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
+  .dia .btn{min-height:42px}
+  .solte{outline:3px dashed var(--accent);outline-offset:8px;border-radius:12px}
+  .origem-todas{display:flex;align-items:flex-end;gap:12px;background:var(--soft);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .origem-todas .f{display:flex;flex-direction:column;gap:6px;flex:1;max-width:460px}
+  .selo.completar{color:var(--danger);background:var(--dangerbg)}
+  .px td{padding:12px} .px th{padding:12px}
+  .px input{min-height:40px;padding:6px 10px;font-size:14px;background:#fff}
+  .px input.placa{width:112px;font-weight:600;text-transform:uppercase} .px input.mot{min-width:170px} .px input.ori{min-width:220px}
+  .px input.vazio-c{border-color:#d9a441;background:#fffaf0}
+  .px .dest{display:block;font-weight:600;margin-top:6px;font-size:14px}
+  .px .dest::before{content:"Para ";font-weight:400;color:var(--muted)}
+  @media(max-width:860px){ .dia{flex-wrap:wrap} .origem-todas{flex-direction:column;align-items:stretch} .px tbody td{align-items:center} .px input.placa,.px input.mot{width:190px;min-width:0} .px input.ori{width:100%} }
   .dia .f{display:flex;flex-direction:column;gap:6px;width:180px}
   textarea{font:inherit;font-size:15px;width:100%;min-height:76px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);resize:vertical}
   textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.16)}
@@ -289,8 +301,15 @@
       <button class="aba" data-v="prog">Programado x realizado</button>
     </div>
     <div id="vProg" style="display:none">
-      <div class="dia"><div class="f"><label for="pxData">Dia da programação</label><input type="date" id="pxData"></div></div>
+      <div class="dia"><div class="f"><label for="pxData">Dia da programação</label><input type="date" id="pxData"></div>
+        <button class="btn btn-primary" id="btnXml">Importar notas (XML)</button>
+        <input type="file" id="xmlArq" accept=".xml,text/xml,application/xml" multiple style="display:none">
+      </div>
       <div class="kpis" id="pxKpis"></div>
+      <div class="origem-todas" id="pxOrigem" style="display:none">
+        <div class="f"><label for="pxOrigemTxt" id="pxOrigemLbl">Origem</label><input id="pxOrigemTxt" list="dlOrigens" placeholder="Fornecedor ou fazenda"></div>
+        <button class="btn btn-ghost" id="pxOrigemOk">Aplicar</button>
+      </div>
       <div id="pxLista"></div>
     </div>
     <div id="vViagens">
@@ -622,11 +641,11 @@ function ligarAoVivo(){
 /* ---------- PROGRAMADO x REALIZADO ---------- */
 let pxT=null, pxRegs=[], pxDados=[], pxErro='';
 $('pxData').value=hojeLocal();
-$('pxData').addEventListener('change',()=>{ pxRegs=[]; carregarPx(); });
+$('pxData').addEventListener('change',()=>{ pxRegs=[]; pxDados=[]; carregarPx(); });
 document.querySelectorAll('.aba').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.aba').forEach(x=>x.classList.toggle('on',x===b));
   $('vProg').style.display=b.dataset.v==='prog'?'':'none'; $('vViagens').style.display=b.dataset.v==='prog'?'none':'';
-  if(b.dataset.v==='prog') carregarPx();
+  if(b.dataset.v==='prog'){ carregarPx(); carregarListas(); }
 }));
 async function carregarPx(){
   if($('vProg').style.display==='none') return;
@@ -640,49 +659,175 @@ const normPlaca=t=>normTxt(t).replace(/[^A-Z0-9]/g,'');
 const palavras=t=>normTxt(t).split(/[^A-Z0-9]+/).filter(x=>x.length>2 && !['LTDA','EIRELI','S/A'].includes(x));
 const emComum=(a,b)=>{ const B=new Set(palavras(b)); return palavras(a).filter(x=>B.has(x)).length; };
 const diaViagem=v=>String(v.data_carregamento||v.data_entrega||'').slice(0,10);
-/* Liga cada viagem programada a uma realizada: 1º pela escolha do motorista no app;
-   depois por mesma placa e mesmo dia de carregamento, preferindo a mesma nota e o destino mais parecido. */
+const numNota=x=>String(x||'').replace(/\D/g,'').replace(/^0+/,'');
+// carga da viagem que tem a mesma nota da linha programada
+const cargaDaNota=(r,v)=>numNota(r.nf)&&(v.cargas||[]).find(c=>numNota(c.nf)===numNota(r.nf))||null;
+/* Liga cada linha programada a uma viagem realizada:
+   1º pela nota (mesma placa, ou linha ainda sem placa). Duas notas na mesma viagem, uma por carreta, contam as duas;
+   2º pela escolha do motorista no app;
+   3º por mesma placa e mesmo dia de carregamento, preferindo o destino mais parecido. */
 function cruzar(regs, dia){
   const usadas=new Set(), par=new Map();
   const ligar=(r,v)=>{ par.set(r.id,v); usadas.add(v.id); };
   const antigasPrimeiro=[...viagens].reverse();
-  regs.forEach(r=>{ const v=antigasPrimeiro.find(v=>v.programacao_id===r.id && !usadas.has(v.id)); if(v) ligar(r,v); });
+  regs.forEach(r=>{
+    const placa=normPlaca(r.placa);
+    const v=antigasPrimeiro.find(v=>cargaDaNota(r,v) && (placa ? normPlaca(v.placa)===placa : diaViagem(v)===dia));
+    if(v) ligar(r,v);
+  });
+  regs.forEach(r=>{ if(par.has(r.id)) return; const v=antigasPrimeiro.find(v=>v.programacao_id===r.id && !usadas.has(v.id)); if(v) ligar(r,v); });
   const pares=[];
-  regs.filter(r=>!par.has(r.id)).forEach(r=>antigasPrimeiro.forEach(v=>{
+  regs.filter(r=>!par.has(r.id) && normPlaca(r.placa)).forEach(r=>antigasPrimeiro.forEach(v=>{
     if(!usadas.has(v.id) && diaViagem(v)===dia && normPlaca(v.placa)===normPlaca(r.placa))
-      pares.push({r,v,n:emComum(r.destino||r.cliente,v.destino)+(r.nf&&String(r.nf).trim()===String(v.nf||'').trim()?100:0)});
+      pares.push({r,v,n:emComum(r.destino||r.cliente,v.destino)});
   }));
   pares.sort((a,b)=>b.n-a.n).forEach(p=>{ if(!par.has(p.r.id) && !usadas.has(p.v.id)) ligar(p.r,p.v); });
   return regs.map(r=>({r,v:par.get(r.id)||null}))
     .concat(antigasPrimeiro.filter(v=>!usadas.has(v.id) && diaViagem(v)===dia).map(v=>({r:null,v})));
 }
-const PX={falta:'Falta',fora:'Fora da programação',entregue:'Realizada'};
+const PX={completar:'Completar',falta:'Falta',fora:'Fora da programação',entregue:'Realizada'};
+const faltaDado=r=>!r.placa||!r.motorista||!r.origem;
+const sitPx=x=>!x.v?(faltaDado(x.r)?'completar':'falta'):(!x.r?'fora':'entregue');
+let pxPendente=false;
+const editandoPx=()=>{ const a=document.activeElement; return a && a.tagName==='INPUT' && $('pxLista').contains(a); };
 function renderPx(){
   if($('vProg').style.display==='none') return;
+  if(editandoPx()){ pxPendente=true; resumoPx(); return; } // alguém está digitando: não troca a tabela agora
+  pxPendente=false;
   if(pxErro){ $('pxKpis').innerHTML=''; $('pxLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(pxErro)+'</div>'; return; }
-  const sit=x=>!x.v?'falta':(!x.r?'fora':'entregue'), ordem={falta:0,fora:1,entregue:2};
-  pxDados=cruzar(pxRegs,$('pxData').value).sort((a,b)=>ordem[sit(a)]-ordem[sit(b)]);
-  const n=k=>pxDados.filter(x=>sit(x)===k).length;
-  $('pxKpis').innerHTML=kpi('Programadas',pxRegs.length,'')+kpi('Realizadas',n('entregue'),'')+kpi('Faltam',n('falta'),n('falta')?'warn':'')+kpi('Fora da programação',n('fora'),'');
-  if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nenhuma programação neste dia. Importe a planilha em Programação.</div>'; return; }
-  $('pxLista').innerHTML='<div class="tab"><table><thead><tr><th>Situação</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF programado</th><th class="n">Peso entregue</th><th>Romaneio</th></tr></thead><tbody>'+
+  const ordem={completar:0,falta:1,fora:2,entregue:3};
+  pxDados=cruzar(pxRegs,$('pxData').value).sort((a,b)=>ordem[sitPx(a)]-ordem[sitPx(b)] || (a.r&&b.r ? Number(numNota(a.r.nf))-Number(numNota(b.r.nf)) : 0));
+  resumoPx();
+  if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nada programado neste dia. Importe as notas em XML, ou a planilha em Programação.</div>'; return; }
+  const inp=(i,k,cls,r,l,rot)=>'<input class="'+cls+(r[k]?'':' vazio-c')+'" data-l="'+i+'" data-k="'+k+'" list="'+l+'" aria-label="'+rot+'" placeholder="'+rot+'" value="'+esc(r[k]||'').replace(/"/g,'&quot;')+'">';
+  $('pxLista').innerHTML='<div class="tab px"><table><thead><tr><th>Situação</th><th>Nota</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th class="n">Peso entregue</th><th>Romaneio</th><th></th></tr></thead><tbody>'+
     pxDados.map((x,i)=>{
-      const {r,v}=x, k=sit(x), dest=r&&(r.destino||r.cliente);
-      const outro=r&&v&&v.destino&&dest&&!emComum(dest,v.destino);
+      const {r,v}=x, k=sitPx(x), dest=r&&(r.destino||r.cliente), c=r&&v&&cargaDaNota(r,v);
+      const outro=r&&v&&dest&&(c?c.destino:v.destino)&&!emComum(dest,c?c.destino:v.destino);
       const trocou=r&&v&&r.motorista&&v.motorista&&!emComum(r.motorista,v.motorista);
-      return '<tr'+(v?' data-i="'+i+'" tabindex="0"':'')+'><td data-l="Situação"><span class="selo '+k+'">'+PX[k]+'</span></td>'+
-        '<td data-l="Placa" class="nw"><b>'+esc((r||v).placa||'-')+'</b>'+((r||v).nf?'<small>Nota '+esc((r||v).nf)+'</small>':'')+'</td>'+
-        '<td data-l="Motorista">'+esc((r&&r.motorista)||(v&&v.motorista)||'-')+(trocou?'<small class="rep">Quem fez: '+esc(v.motorista)+'</small>':'')+'</td>'+
-        '<td class="rota-cell">'+(r?rotaHtml(r.origem,dest):rotaHtml(v.origem,v.destino))+(outro?'<small class="rep">Entregue em: '+esc(v.destino)+'</small>':'')+'</td>'+
-        '<td data-l="Peso NF programado" class="n">'+esc(r&&r.peso_nf||'-')+'</td>'+
-        '<td data-l="Peso entregue" class="n">'+(v?pesoTxt(v):'-')+'</td>'+
-        '<td data-l="Romaneio">'+esc(v?v.n_controle||'-':'-')+'</td></tr>';
+      const selo='<td data-l="Situação"><span class="selo '+k+'">'+PX[k]+'</span></td><td data-l="Nota"><b>'+esc((r?r.nf:v.nf)||'-')+'</b></td>';
+      if(!v) return '<tr>'+selo+
+        '<td data-l="Placa">'+inp(i,'placa','placa',r,'dlPlacas','Placa')+'</td><td data-l="Motorista">'+inp(i,'motorista','mot',r,'dlMotoristas','Motorista')+'</td>'+
+        '<td class="rota-cell">'+inp(i,'origem','ori',r,'dlOrigens','Origem')+'<span class="dest">'+esc(dest||'destino não informado')+'</span></td>'+
+        '<td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td><td data-l="Peso entregue" class="n">-</td><td data-l="Romaneio">-</td>'+
+        '<td class="acoes"><button class="cad-mini del" data-ex="'+i+'">Excluir</button></td></tr>';
+      return '<tr data-i="'+i+'" tabindex="0">'+selo+
+        '<td data-l="Placa" class="nw"><b>'+esc((r&&r.placa)||v.placa||'-')+'</b></td>'+
+        '<td data-l="Motorista">'+esc((r&&r.motorista)||v.motorista||'-')+(trocou?'<small class="rep">Quem fez: '+esc(v.motorista)+'</small>':'')+'</td>'+
+        '<td class="rota-cell">'+(r?rotaHtml(r.origem||v.origem,dest):rotaHtml(v.origem,v.destino))+(outro?'<small class="rep">Entregue em: '+esc(c?c.destino:v.destino)+'</small>':'')+'</td>'+
+        '<td data-l="Peso NF" class="n">'+esc(r&&r.peso_nf||'-')+'</td>'+
+        '<td data-l="Peso entregue" class="n">'+(c?(c.peso!=null?brPeso(c.peso)+' '+esc(unid(c.unidade)):'-'):pesoTxt(v))+'</td>'+
+        '<td data-l="Romaneio">'+esc((c&&c.romaneio)||v.n_controle||'-')+'</td><td class="acoes"></td></tr>';
     }).join('')+'</tbody></table></div>';
   $('pxLista').querySelectorAll('tr[data-i]').forEach(tr=>{
     tr.addEventListener('click',()=>abrirDetalhe(pxDados[+tr.dataset.i].v));
     tr.addEventListener('keydown',e=>{ if(e.key==='Enter') tr.click(); });
   });
+  $('pxLista').querySelectorAll('input[data-k]').forEach(x=>{
+    const r=pxDados[+x.dataset.l].r;
+    x.addEventListener('change',()=>salvarCelula(r,x));
+    x.addEventListener('keydown',e=>{ // Enter desce para a mesma coluna da linha seguinte
+      if(e.key!=='Enter') return; e.preventDefault();
+      const todos=[...$('pxLista').querySelectorAll('input[data-k="'+x.dataset.k+'"]')], prox=todos[todos.indexOf(x)+1];
+      if(prox) prox.focus(); else x.blur();
+    });
+  });
+  $('pxLista').querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>excluirProg(pxDados[+b.dataset.ex].r,b)));
 }
+// números do topo e a barra de origem, sem mexer na tabela
+function resumoPx(){
+  const n=k=>pxDados.filter(x=>sitPx(x)===k).length, falta=n('falta')+n('completar');
+  $('pxKpis').innerHTML=kpi('Programadas',pxRegs.length,'')+kpi('Realizadas',n('entregue'),'')+kpi('Faltam',falta,falta?'warn':'')+kpi('Fora da programação',n('fora'),'');
+  const sem=pxDados.filter(x=>x.r && !x.v && !x.r.origem).length;
+  $('pxOrigem').style.display=sem>1?'':'none'; $('pxOrigemLbl').textContent='Mesma origem para as '+sem+' linhas sem origem';
+}
+$('pxLista').addEventListener('focusin',e=>{ if(e.target.tagName==='INPUT') e.target.select(); }); // entrou no campo: digitar troca o texto
+$('pxLista').addEventListener('focusout',()=>setTimeout(()=>{ if(pxPendente && !editandoPx()) renderPx(); },150));
+
+// grava só o campo alterado, na hora
+async function salvarCelula(r,x){
+  const k=x.dataset.k, tr=x.closest('tr'), novo=x.value.trim().toUpperCase(), muda={[k]:novo||(k==='placa'?'':null)};
+  x.value=novo;
+  if(k==='placa' && novo && !r.motorista){ // placa com um motorista só no cadastro: já preenche
+    const ms=manMot.filter(m=>normPlaca(m.placa)===normPlaca(novo)), im=tr.querySelector('[data-k="motorista"]');
+    if(ms.length===1 && !im.value.trim()){ muda.motorista=ms[0].nome; im.value=ms[0].nome; if(document.activeElement===im) im.select(); }
+  }
+  const antes={...r}; Object.assign(r,muda);
+  const pintar=()=>{
+    tr.querySelectorAll('input[data-k]').forEach(c=>c.classList.toggle('vazio-c',!r[c.dataset.k]));
+    const st=faltaDado(r)?'completar':'falta', selo=tr.querySelector('.selo'); selo.className='selo '+st; selo.textContent=PX[st];
+    resumoPx();
+  };
+  pintar(); pxPendente=true;
+  const {data,error}=await supa.from('programacao').update(muda).eq('id',r.id).select('id');
+  if(error||!data.length){ Object.assign(r,antes); x.value=antes[k]||''; if('motorista' in muda && k!=='motorista') tr.querySelector('[data-k="motorista"]').value=antes.motorista||''; pintar(); avisar('Não foi salvo: '+(error?error.message:'esta linha não existe mais')); }
+}
+$('pxOrigemOk').addEventListener('click',async()=>{
+  const o=$('pxOrigemTxt').value.trim().toUpperCase(); if(!o){ avisar('Preencha a origem.'); $('pxOrigemTxt').focus(); return; }
+  const b=$('pxOrigemOk'); b.disabled=true;
+  try{
+    await carregarPx(); // garante que entram as notas que acabaram de chegar
+    const rs=pxDados.filter(x=>x.r && !x.v && !x.r.origem).map(x=>x.r);
+    for(const l of lotes(rs.map(r=>r.id))){ const {error}=await supa.from('programacao').update({origem:o}).in('id',l).is('origem',null); if(error) throw error; }
+    $('pxOrigemTxt').value=''; avisar('Origem preenchida em '+plural(rs.length,'linha','linhas')+'.'); await carregarPx();
+  }catch(e){ avisar('Não foi salvo: '+(e.message||e)); }
+  finally{ b.disabled=false; }
+});
+
+/* ---------- NOTAS EM XML ---------- */
+let pxClientes=[];
+function lerNota(txt){
+  const doc=new DOMParser().parseFromString(txt,'application/xml');
+  const inf=doc.getElementsByTagNameNS('*','infNFe')[0]; if(!inf) return null; // evento, CT-e ou outro arquivo
+  const no=(base,...cam)=>cam.reduce((n,t)=>n&&[...n.children].find(c=>c.localName===t),base);
+  const val=(...cam)=>{ const n=no(inf,...cam); return n?n.textContent.trim():''; };
+  const nf=val('ide','nNF'); if(!nf) return null;
+  const local=no(inf,'entrega')?['entrega']:['dest','enderDest']; // endereço de entrega, quando for outro
+  const nome=(no(inf,'entrega','xNome')?val('entrega','xNome'):val('dest','xNome')).toUpperCase(), cidade=val(...local,'xMun').toUpperCase(), uf=val(...local,'UF');
+  // peso: soma dos itens quando a nota é em tonelada ou metro; senão o peso líquido, que vem em kg
+  const itens=[...inf.children].filter(c=>c.localName==='det').map(d=>no(d,'prod')).filter(Boolean).map(p=>({q:Number((no(p,'qCom')||{}).textContent)||0,u:unid((no(p,'uCom')||{}).textContent)}));
+  const un=itens.length&&itens.every(x=>x.u===itens[0].u)?itens[0].u:'', soma=itens.reduce((a,x)=>a+x.q,0);
+  const kg=[...inf.getElementsByTagNameNS('*','pesoL')].reduce((a,n)=>a+(Number(n.textContent)||0),0);
+  const peso=['t','m³','sc'].includes(un)&&soma?brPeso(soma)+(un==='t'?'':' '+un):(kg?brPeso(kg/1000):null);
+  return {nf,nota_id:(val('emit','CNPJ')||val('emit','CPF'))+'/'+val('ide','serie')+'/'+nf,nome,cidade,uf,peso};
+}
+// usa o cliente do cadastro quando nome e cidade batem, para sair igual ao app do motorista
+function destinoDaNota(n){
+  const c=pxClientes.find(c=>normTxt(c.nome)===normTxt(n.nome) && normTxt(c.cidade)===normTxt(n.cidade));
+  const nome=(c?c.nome:n.nome).toUpperCase(), cid=(c?c.cidade||'':n.cidade).toUpperCase();
+  return nome+(cid&&!nome.includes(cid)?' '+cid:'');
+}
+async function importarXml(files){
+  const dia=$('pxData').value; if(!dia){ avisar('Escolha o dia da programação.'); return; }
+  const b=$('btnXml'); b.disabled=true; b.textContent='Importando';
+  try{
+    const lidas=await Promise.all([...files].map(f=>f.text().then(lerNota).catch(()=>null)));
+    const notas=[...new Map(lidas.filter(Boolean).map(n=>[n.nota_id,n])).values()], ignorados=lidas.filter(n=>!n).length;
+    if(!notas.length){ avisar('Nenhuma nota encontrada nesses arquivos. Escolha o XML da NF-e.'); return; }
+    const {data:cs}=await supa.from('clientes').select('nome,cidade').eq('ativo',true); pxClientes=cs||[];
+    const ja=[];
+    for(const l of lotes(notas.map(n=>n.nota_id))){ const {data,error}=await supa.from('programacao').select('nota_id,nf,data_programacao').in('nota_id',l); if(error) throw error; ja.push(...data); }
+    const tem=new Set(ja.map(x=>x.nota_id));
+    const novas=notas.filter(n=>!tem.has(n.nota_id)).map(n=>({data_programacao:dia,placa:'',nf:n.nf,nota_id:n.nota_id,cliente:n.nome,unidade:[n.cidade,n.uf].filter(Boolean).join('/'),destino:destinoDaNota(n),peso_nf:n.peso,manual:true}));
+    if(novas.length){ const {error}=await supa.from('programacao').insert(novas); if(error) throw error; }
+    const m=[novas.length?plural(novas.length,'nota importada','notas importadas')+' para '+dataBR(dia):'Nenhuma nota nova'];
+    if(ja.length) m.push(ja.length===1?'a nota '+ja[0].nf+' já estava em '+dataBR(ja[0].data_programacao):ja.length+' já tinham sido importadas');
+    if(ignorados) m.push(plural(ignorados,'arquivo ignorado','arquivos ignorados')+' por não ser nota');
+    avisar(m.join('; ')+'.');
+    if(editandoPx()) document.activeElement.blur();
+    await carregarPx();
+    const p=$('pxLista').querySelector('input.placa.vazio-c'); if(p) p.focus();
+  }catch(e){ avisar(/nota_id/.test(e.message||'')&&/column/.test(e.message)?'Falta rodar o arquivo romaneio_notas_xml.sql no Supabase.':'Erro ao importar: '+(e.message||e)); }
+  finally{ b.disabled=false; b.textContent='Importar notas (XML)'; $('xmlArq').value=''; }
+}
+$('btnXml').addEventListener('click',()=>$('xmlArq').click());
+$('xmlArq').addEventListener('change',e=>{ if(e.target.files.length) importarXml(e.target.files); });
+// também dá para arrastar os arquivos para a tela
+['dragover','dragleave','drop'].forEach(ev=>$('vProg').addEventListener(ev,e=>{
+  if(![...(e.dataTransfer?e.dataTransfer.types:[])].includes('Files')) return;
+  e.preventDefault(); $('vProg').classList.toggle('solte',ev==='dragover');
+  if(ev==='drop') importarXml(e.dataTransfer.files);
+}));
 
 /* ---------- KPIs (sempre de acordo com o filtro aplicado) ---------- */
 function renderKpis(lista){
@@ -1250,7 +1395,7 @@ $('progImportar').addEventListener('click',async ()=>{
     if(!daPlanilha.length){ await gravarProg(regs,data,[]); return; }
     // já existe programação nesse dia: pergunta antes
     $('progEscolha').innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(daPlanilha.length,'viagem','viagens')+'.</b>'+
-      '<p>Acrescentar mantém as que já estão e inclui só as linhas novas. Substituir troca todas pelas da planilha.'+(manuais?' As programadas manualmente continuam.':'')+'</p>'+
+      '<p>Acrescentar mantém as que já estão e inclui só as linhas novas. Substituir troca todas pelas da planilha.'+(manuais?' As notas em XML e as programadas manualmente continuam.':'')+'</p>'+
       '<div><button class="btn btn-primary" id="peMais">Acrescentar</button><button class="btn btn-ghost" id="peTroca">Substituir</button><button class="btn btn-ghost" id="peNao">Cancelar</button></div>';
     $('progEscolha').style.display='';
     $('peNao').addEventListener('click',fecharEscolha);
@@ -1312,7 +1457,7 @@ function renderProgLista(){
     const sem=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
     h+='<div class="prog-dia"><div><b>'+dataBR(d)+'</b><span>'+sem+', '+plural(rs.length,'viagem','viagens')+'</span></div><button class="cad-mini" data-dia="'+d+'">Ver realizado</button></div>'+
       '<div class="tab"><table><thead><tr><th>Placa</th><th>Nota</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th></th></tr></thead><tbody>'+
-      rs.map(r=>'<tr><td data-l="Placa" class="nw"><b>'+esc(r.placa)+'</b>'+(r.manual?'<small>Manual</small>':'')+'</td><td data-l="Nota">'+esc(r.nf||'-')+'</td><td data-l="Motorista">'+esc(r.motorista||'-')+'</td>'+
+      rs.map(r=>'<tr><td data-l="Placa" class="nw"><b>'+esc(r.placa||'Sem placa')+'</b>'+(r.nota_id?'<small>XML</small>':r.manual?'<small>Manual</small>':'')+'</td><td data-l="Nota">'+esc(r.nf||'-')+'</td><td data-l="Motorista">'+esc(r.motorista||'-')+'</td>'+
         '<td class="rota-cell">'+rotaHtml(r.origem,r.destino||r.cliente)+'</td><td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td>'+
         '<td class="acoes"><button class="cad-mini" data-pe="'+r.id+'">Editar</button><button class="cad-mini del" data-px="'+r.id+'">Excluir</button></td></tr>').join('')+
       '</tbody></table></div>';
