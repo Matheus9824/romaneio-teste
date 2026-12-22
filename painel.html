@@ -512,7 +512,7 @@ async function comCargas(vs){
   return vs.map(v=>({...v, cargas:por[v.id]||[]}));
 }
 function guardarMarca(vs){ vs.forEach(v=>{ if(v.atualizado_em>marca) marca=v.atualizado_em; }); }
-function mostrarHora(){ $('subInfo').textContent=plural(viagens.length,'viagem','viagens')+' no total, atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function mostrarHora(){ $('subInfo').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 async function carregarViagens(){
   if(!supa) return;
   if(!viagens.length) $('listaArea').innerHTML='<div class="loading">Carregando viagens</div>';
