@@ -51,7 +51,11 @@
   .marca{width:42px;height:42px;flex:none;border-radius:10px;background:#fff url(icon-512.png) -15px -5px/72px 72px no-repeat}
   .top h1{font-size:17px;line-height:1.25;margin:0;font-weight:700;letter-spacing:-.2px}
   .top .sub{font-size:13px;color:#c5cfb8}
-  .top-actions{display:flex;gap:4px}
+  .top-actions{display:flex;gap:4px;align-items:center}
+  .quem{font-size:14px;font-weight:600;color:var(--lime);white-space:nowrap;padding:0 6px 0 14px}
+  .usu{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line2)}
+  .usu b{display:block;font-weight:600;overflow-wrap:anywhere} .usu small{font-size:13px;color:var(--muted)} .usu small.pend{color:var(--warn);font-weight:600}
+  .usu .btn{min-width:92px}
   .top-actions .btn{background:none;color:#e6ecdd}
   .top-actions .btn:hover{background:#33442a;color:#fff}
 
@@ -155,7 +159,7 @@
   .duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .edicao{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
   .edicao>div{display:flex;flex-direction:column;gap:6px;min-width:0} .edicao .full{grid-column:1/-1}
-  .modal-body h3:first-child{margin-top:0}
+  .modal-body>h3:first-child{margin-top:0}
   .hist{list-style:none;margin:0;padding:0}
   .hist li{padding:10px 0;border-top:1px solid var(--line2);font-size:14px} .hist li:first-child{border-top:none;padding-top:0}
   .hist small{display:block;color:var(--muted);font-size:13px}
@@ -202,6 +206,7 @@
     .top-in{flex-direction:column;align-items:stretch;padding:12px 16px 8px;gap:8px}
     .top-actions{overflow-x:auto;margin:0 -10px}
     .top-actions .btn{padding:8px 10px}
+    .usu{grid-template-columns:1fr auto} .usu>div{grid-column:1/-1}
     .wrap{padding:16px}
     .kpis{grid-template-columns:1fr 1fr}
     .kpi{padding:14px 16px} .kpi:nth-child(odd){border-left:none} .kpi:nth-child(n+3){border-top:1px solid var(--line2)}
@@ -252,8 +257,10 @@
     <div class="top-actions">
       <button class="btn" id="btnProgramacao">Programação</button>
       <button class="btn" id="btnCadastros">Cadastros</button>
+      <button class="btn" id="btnUsuarios">Usuários</button>
       <button class="btn" id="btnExcel">Exportar</button>
       <button class="btn" id="btnAtualizar">Atualizar</button>
+      <span class="quem" id="quem"></span>
       <button class="btn" id="btnSair">Sair</button>
     </div>
   </div></div>
@@ -332,6 +339,19 @@
 </div>
 
 <!-- MODAL PROGRAMAÇÃO -->
+<div class="modal-bg" id="usuBg">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-top">
+      <h2>Usuários do painel</h2>
+      <button class="modal-x" id="usuX" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div id="usuLista"></div>
+      <p class="nota">Para incluir alguém, crie o e-mail e a senha no Supabase, em Authentication, Users. A pessoa aparece aqui aguardando liberação: escreva o nome e clique em Liberar. Libere somente quem você conhece.</p>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="progBg">
   <div class="modal">
     <div class="modal-top">
@@ -385,7 +405,7 @@ async function conferirAcesso(){
   const {data,error}=await supa.rpc('eh_admin');
   if(data===true){ mostrarPainel(); return; }
   if(error) $('loginErr').textContent=/eh_admin/.test(error.message)?'Falta rodar o arquivo romaneio_seguranca.sql no Supabase.':'Não foi possível conferir o acesso: '+error.message;
-  else{ await supa.auth.signOut(); $('loginErr').textContent='Este usuário não é administrador.'; }
+  else{ await supa.auth.signOut(); $('loginErr').textContent='Seu acesso ainda não foi liberado. Peça para liberarem em Usuários, no painel.'; }
 }
 $('btnEntrar').addEventListener('click',entrar);
 ['email','senha'].forEach(id=>$(id).addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); }));
@@ -428,7 +448,42 @@ function mostrarPainel(){
   $('painel').style.display='';
   carregarViagens();
   ligarAoVivo();
+  carregarUsuarios();
 }
+
+/* ---------- USUÁRIOS ----------
+   O histórico guarda o e-mail; o painel mostra o nome de quem tem aquele e-mail. */
+let usuarios=[], usuErro='';
+const nomeDe=email=>(usuarios.find(u=>u.email===email)||{}).nome||email;
+async function carregarUsuarios(){
+  const [{data,error},s]=await Promise.all([supa.rpc('usuarios_painel'),supa.auth.getSession()]);
+  usuErro=error?(/usuarios_painel/.test(error.message)?'Falta rodar o arquivo romaneio_usuarios.sql no Supabase.':error.message):'';
+  usuarios=data||[];
+  const eu=s.data.session&&s.data.session.user.email;
+  $('quem').textContent=eu?nomeDe(eu):'';
+}
+function renderUsuarios(){
+  if(usuErro){ $('usuLista').innerHTML='<div class="vazio">'+esc(usuErro)+'</div>'; return; }
+  $('usuLista').innerHTML=usuarios.map((u,i)=>'<div class="usu"><div><b>'+esc(u.email)+'</b>'+
+    (u.liberado?(u.nome?'<small>Com acesso</small>':'<small class="pend">Com acesso, falta o nome</small>'):'<small class="pend">Aguardando liberação</small>')+'</div>'+
+    '<input id="usu_'+i+'" aria-label="Nome de '+esc(u.email).replace(/"/g,'&quot;')+'" placeholder="Nome" maxlength="60" value="'+esc(u.nome||'').replace(/"/g,'&quot;')+'">'+
+    '<button class="btn '+(u.liberado?'btn-ghost':'btn-primary')+'" data-u="'+i+'">'+(u.liberado?'Salvar':'Liberar')+'</button></div>').join('');
+  $('usuLista').querySelectorAll('[data-u]').forEach(b=>b.addEventListener('click',()=>salvarUsuario(+b.dataset.u,b)));
+  $('usuLista').querySelectorAll('input').forEach((x,i)=>x.addEventListener('keydown',e=>{ if(e.key==='Enter') $('usuLista').querySelector('[data-u="'+i+'"]').click(); }));
+}
+async function salvarUsuario(i,b){
+  const u=usuarios[i], nome=$('usu_'+i).value.trim();
+  if(!nome){ avisar('Preencha o nome.'); $('usu_'+i).focus(); return; }
+  b.disabled=true;
+  const {error}=await supa.rpc('salvar_usuario',{p_email:u.email,p_nome:nome});
+  b.disabled=false;
+  if(error){ avisar('Não foi salvo: '+error.message); return; }
+  await carregarUsuarios(); renderUsuarios();
+  avisar(u.liberado?'Nome salvo.':nome+' já pode entrar no painel.');
+}
+$('btnUsuarios').addEventListener('click',async()=>{ $('usuLista').innerHTML='<div class="loading">Carregando usuários</div>'; $('usuBg').classList.add('show'); await carregarUsuarios(); renderUsuarios(); });
+$('usuX').addEventListener('click',()=>$('usuBg').classList.remove('show'));
+$('usuBg').addEventListener('click',e=>{ if(e.target===$('usuBg')) $('usuBg').classList.remove('show'); });
 
 /* ---------- utils ---------- */
 let toastT=null;
@@ -830,7 +885,7 @@ async function carregarHistorico(v){
   const el=$('histArea'); if(!el || viagemAberta.id!==v.id || error || !data.length) return;
   el.innerHTML='<h3>Histórico de alterações</h3><ul class="hist">'+data.map(h=>'<li>'+
     Object.entries(h.mudancas||{}).filter(m=>NOMES[m[0]]).map(m=>(/^carreta /.test(h.acao)?'Carreta '+esc(h.acao.slice(8))+', ':'')+esc(NOMES[m[0]])+': '+esc(valorHist(m[0],m[1][0]))+' para <b>'+esc(valorHist(m[0],m[1][1]))+'</b>').join('<br>')+
-    '<small>'+dthBR(h.quando)+', '+esc(h.quem||'sistema')+'</small></li>').join('')+'</ul>';
+    '<small>'+dthBR(h.quando)+', '+esc(h.quem?nomeDe(h.quem):'sistema')+'</small></li>').join('')+'</ul>';
 }
 
 $('modalX').addEventListener('click',()=>$('modalBg').classList.remove('show'));
@@ -840,6 +895,7 @@ document.addEventListener('keydown',e=>{
   if($('viewer').classList.contains('show')) $('viewer').classList.remove('show');
   else if($('modalBg').classList.contains('show')){ if(!editando) $('modalBg').classList.remove('show'); }
   else if($('cadBg').classList.contains('show')) $('cadX').click();
+  else if($('usuBg').classList.contains('show')) $('usuBg').classList.remove('show');
   else $('progBg').classList.remove('show');
 });
 $('viewerX').addEventListener('click',()=>$('viewer').classList.remove('show'));
