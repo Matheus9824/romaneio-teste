@@ -122,8 +122,12 @@
   /* foto canhoto */
   .foto-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:12px;padding:18px;font-size:17px;font-weight:700;cursor:pointer}
   .foto-btn:active{background:var(--accentdark)}
-  .foto-img{width:100%;border-radius:12px;border:1px solid var(--line);margin-bottom:10px;max-height:60vh;object-fit:contain;background:#000}
-  .foto-refaz{width:100%;background:#fff;color:var(--accent);border:1.5px solid var(--accent);border-radius:10px;padding:12px;font-size:15px;font-weight:700;cursor:pointer}
+  .foto-lista{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+  .foto-lista:empty{display:none}
+  .foto-thumb-wrap{position:relative}
+  .foto-img{width:100%;border-radius:12px;border:1px solid var(--line);aspect-ratio:3/4;object-fit:cover;background:#000;display:block}
+  .foto-del{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;border:none;font-size:14px;font-weight:700;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
+  .foto-num{position:absolute;bottom:6px;left:6px;background:rgba(22,163,74,.9);color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px}
   .foto-group{padding:12px 0;border-top:1px solid var(--line2)}
   .foto-group:first-child{border-top:none;padding-top:0}
   .foto-group .tk-cap{font-size:13px;font-weight:700;color:var(--head);margin-bottom:8px}
@@ -473,18 +477,23 @@ async function enviarViagemSupabase(d){
       produto:x.produto, origem:x.origem, destino:x.destino
     }));
 
-    // 3) sobe as fotos (uma por carga) no Storage e guarda o caminho
+    // 3) sobe as fotos (VÁRIAS por carga) no Storage; guarda os caminhos separados por ';'
     const fotos=d.fotosCanhoto||[];
     for(let i=0;i<cargas.length;i++){
-      const dataUrl=fotos[i];
-      if(dataUrl){
+      let arr=fotos[i];
+      if(!Array.isArray(arr)) arr = arr ? [arr] : []; // compat: antes era 1 foto só
+      const paths=[];
+      for(let k=0;k<arr.length;k++){
+        const dataUrl=arr[k];
+        if(!dataUrl) continue;
         try{
           const blob=await (await fetch(dataUrl)).blob();
-          const path=viagemId+'/carga'+(i+1)+'_'+Date.now()+'.jpg';
+          const path=viagemId+'/carga'+(i+1)+'_'+(k+1)+'_'+Date.now()+'.jpg';
           const {error:eu}=await supa.storage.from('canhotos').upload(path, blob, {contentType:blob.type||'image/jpeg', upsert:true});
-          if(!eu) cargas[i].foto_canhoto_path=path;
-        }catch(fe){ console.warn('falha foto carga '+(i+1), fe); }
+          if(!eu) paths.push(path);
+        }catch(fe){ console.warn('falha foto carga '+(i+1)+'.'+(k+1), fe); }
       }
+      if(paths.length) cargas[i].foto_canhoto_path=paths.join(';');
     }
 
     // 4) grava as cargas
@@ -633,46 +642,71 @@ function calcKm(){
 $('kmIni').addEventListener('input',calcKm);
 $('kmFim').addEventListener('input',calcKm);
 
-/* fotos dos canhotos — uma por carga (principal + inserções) */
-let fotosCanhoto=[]; // fotosCanhoto[i] = dataURL da carga i
+/* fotos dos canhotos — VÁRIAS por carga (principal + inserções), até 5 cada */
+const MAX_FOTOS=5;
+let fotosCanhoto=[]; // fotosCanhoto[i] = [dataURL, dataURL, ...] da carga i
 function montarFotos(cargas){
-  // mantém fotos já tiradas das cargas que ainda existem
+  // mantém fotos já tiradas das cargas que ainda existem; garante array por carga
   fotosCanhoto.length = cargas.length;
+  for(let i=0;i<cargas.length;i++){ if(!Array.isArray(fotosCanhoto[i])) fotosCanhoto[i]=[]; }
   const wrap=$('fotosGroups'); wrap.innerHTML='';
   cargas.forEach((c,i)=>{
     const g=document.createElement('div'); g.className='foto-group';
     g.innerHTML=
       '<div class="tk-cap">Canhoto — '+c.rot+'</div>'+
-      '<input type="file" class="foto-in" accept="image/*" capture="environment" style="display:none">'+
-      '<button type="button" class="foto-btn btn-tirar"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:7px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Tirar foto do canhoto</button>'+
-      '<div class="foto-prev" style="display:none">'+
-        '<img class="foto-img" alt="Canhoto '+(i+1)+'">'+
-        '<button type="button" class="foto-refaz btn-refaz">↻ Tirar outra foto</button>'+
-      '</div>';
+      '<div class="foto-lista"></div>'+
+      '<input type="file" class="foto-in" accept="image/*" capture="environment" multiple style="display:none">'+
+      '<button type="button" class="foto-btn btn-tirar"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:7px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Tirar foto do canhoto</button>';
     wrap.appendChild(g);
-    const inp=g.querySelector('.foto-in'), prev=g.querySelector('.foto-prev'),
-          img=g.querySelector('.foto-img'), btn=g.querySelector('.btn-tirar');
-    // restaura foto já tirada
-    if(fotosCanhoto[i]){ img.src=fotosCanhoto[i]; prev.style.display='block'; btn.style.display='none'; }
-    g.querySelector('.btn-tirar').addEventListener('click',()=>inp.click());
-    g.querySelector('.btn-refaz').addEventListener('click',()=>inp.click());
+    const inp=g.querySelector('.foto-in'), lista=g.querySelector('.foto-lista'), btn=g.querySelector('.btn-tirar');
+
+    function render(){
+      const arr=fotosCanhoto[i]||[];
+      lista.innerHTML = arr.map((src,k)=>
+        '<div class="foto-thumb-wrap">'+
+          '<img class="foto-img" src="'+src+'" alt="Canhoto '+(i+1)+'.'+(k+1)+'">'+
+          '<button type="button" class="foto-del" data-k="'+k+'">✕</button>'+
+          '<span class="foto-num">'+(k+1)+'</span>'+
+        '</div>'
+      ).join('');
+      // botão vira "adicionar mais" quando já tem 1+; some ao chegar no máximo
+      if(arr.length>=MAX_FOTOS){ btn.style.display='none'; }
+      else { btn.style.display='block'; btn.innerHTML=(arr.length===0?'📷 Tirar foto do canhoto':'＋ Tirar outra foto ('+arr.length+'/'+MAX_FOTOS+')'); }
+      // apagar foto
+      lista.querySelectorAll('.foto-del').forEach(b=>{
+        b.addEventListener('click',()=>{
+          fotosCanhoto[i].splice(parseInt(b.dataset.k,10),1);
+          render(); atualizarBotaoFinalizar();
+        });
+      });
+    }
+
+    btn.addEventListener('click',()=>inp.click());
     inp.addEventListener('change',e=>{
-      const file=e.target.files[0]; if(!file)return;
-      const reader=new FileReader();
-      reader.onload=ev=>{
-        fotosCanhoto[i]=ev.target.result;
-        img.src=ev.target.result; prev.style.display='block'; btn.style.display='none';
-        atualizarBotaoFinalizar(); // libera o botão quando todas as fotos estiverem prontas
-        toast('✓ Foto '+(i+1)+' anexada');
-      };
-      reader.readAsDataURL(file);
+      const files=Array.from(e.target.files||[]); if(!files.length)return;
+      let restam=MAX_FOTOS-(fotosCanhoto[i].length);
+      const aUsar=files.slice(0,Math.max(0,restam));
+      if(files.length>restam){ toast('Máximo de '+MAX_FOTOS+' fotos por canhoto'); }
+      let pend=aUsar.length;
+      aUsar.forEach(file=>{
+        const reader=new FileReader();
+        reader.onload=ev=>{
+          fotosCanhoto[i].push(ev.target.result);
+          pend--;
+          if(pend<=0){ render(); atualizarBotaoFinalizar(); toast('✓ '+fotosCanhoto[i].length+' foto(s) no canhoto '+(i+1)); }
+        };
+        reader.readAsDataURL(file);
+      });
+      inp.value=''; // permite tirar a mesma de novo
     });
+
+    render();
   });
 }
 function todasFotosTiradas(){
   const n=$('fotosGroups')?$('fotosGroups').children.length:0;
   if(n===0) return false;
-  for(let i=0;i<n;i++){ if(!fotosCanhoto[i]) return false; } // slot vazio = falta foto
+  for(let i=0;i<n;i++){ if(!fotosCanhoto[i] || fotosCanhoto[i].length===0) return false; } // precisa pelo menos 1
   return true;
 }
 
