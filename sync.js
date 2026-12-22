@@ -103,8 +103,9 @@
           }catch(_){}
         }
       }catch(_){}
-      // tenta já, se tiver net
+      // tenta já, se tiver net (pela aba e também pedindo ao SW)
       sincronizar();
+      pedirEnvioAoSW();
       if(typeof window.atualizarBadgeFila === 'function'){
         try{ window.atualizarBadgeFila(await contarPendentes()); }catch(_){}
       }
@@ -115,16 +116,32 @@
   };
 
   // gatilhos automáticos de reenvio
-  window.addEventListener('online', ()=>{ sincronizar(); });
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) sincronizar(); });
-  window.addEventListener('focus', ()=>{ sincronizar(); });
+  window.addEventListener('online', ()=>{ sincronizar(); pedirEnvioAoSW(); });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ sincronizar(); pedirEnvioAoSW(); } });
+  window.addEventListener('focus', ()=>{ sincronizar(); pedirEnvioAoSW(); });
   // ao carregar, tenta esvaziar a fila
-  window.addEventListener('load', ()=>{ setTimeout(sincronizar, 1500); });
+  window.addEventListener('load', ()=>{ setTimeout(()=>{ sincronizar(); pedirEnvioAoSW(); }, 1500); });
 
-  // o Service Worker avisa quando o Background Sync disparou
+  // o Service Worker avisa quando o Background Sync disparou / enviou a fila
   if('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message', (ev)=>{
-      if(ev.data && ev.data.tipo === 'sync-romaneios'){ sincronizar(); }
+      const t = ev.data && ev.data.tipo;
+      if(t === 'sync-romaneios'){ sincronizar(); }
+      if(t === 'fila-atualizada'){
+        if(typeof window.atualizarBadgeFila === 'function'){
+          contarPendentes().then(window.atualizarBadgeFila).catch(()=>{});
+        }
+      }
     });
+  }
+
+  // pede ao SW que envie a fila agora (ele envia sozinho, mesmo com app em background)
+  async function pedirEnvioAoSW(){
+    try{
+      if('serviceWorker' in navigator){
+        const reg = await navigator.serviceWorker.ready;
+        if(reg.active) reg.active.postMessage({ tipo:'enviar-agora' });
+      }
+    }catch(_){}
   }
 })();
