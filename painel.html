@@ -195,6 +195,14 @@
   .cad-mini:hover{background:var(--soft)}
   .cad-mini.del{color:var(--danger)}
 
+  .modos{display:flex;gap:6px;margin-bottom:16px}
+  .modos button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;min-height:40px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  .modos button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .manual{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 12px}
+  .manual>div{display:flex;flex-direction:column;gap:6px;min-width:0;grid-column:span 2} .manual .m3{grid-column:span 3}
+  .manual .fim{grid-column:1/-1;flex-direction:row;gap:8px}
+  td.acoes{white-space:nowrap;text-align:right;width:1%}
+  @media(max-width:860px){ .manual{grid-template-columns:1fr 1fr} .manual>div{grid-column:span 1} .manual .m3{grid-column:1/-1} tbody td.acoes{justify-content:flex-end;width:auto} tbody td.acoes::before{display:none} }
   .prog-escolha{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
   .prog-escolha b{display:block} .prog-escolha p{margin:4px 0 12px;font-size:14px;color:var(--muted)}
   .prog-escolha div{display:flex;flex-wrap:wrap;gap:8px}
@@ -368,7 +376,24 @@
       <button class="modal-x" id="progX" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body">
-      <div class="cad-form">
+      <div class="modos" id="progModos">
+        <button type="button" data-m="planilha" class="on">Importar planilha</button>
+        <button type="button" data-m="manual">Programar manualmente</button>
+      </div>
+      <form class="cad-form" id="manForm" style="display:none" autocomplete="off" novalidate>
+        <div class="manual">
+          <div><label for="manData">Data</label><input type="date" id="manData"></div>
+          <div><label for="manPlaca">Placa do cavalo</label><input id="manPlaca" list="dlPlacas" style="text-transform:uppercase"></div>
+          <div><label for="manNf">Nota</label><input id="manNf" inputmode="numeric"></div>
+          <div class="m3"><label for="manMotorista">Motorista</label><input id="manMotorista" list="dlMotoristas"></div>
+          <div class="m3"><label for="manPeso">Peso NF (opcional)</label><input id="manPeso" inputmode="decimal"></div>
+          <div class="m3"><label for="manOrigem">Origem</label><input id="manOrigem" list="dlOrigens"></div>
+          <div class="m3"><label for="manDestino">Destino</label><input id="manDestino" list="dlDestinos"></div>
+          <div class="fim"><button class="btn btn-primary" id="manSalvar">Programar viagem</button><button type="button" class="btn btn-ghost" id="manCancelar" style="display:none">Cancelar</button></div>
+        </div>
+        <datalist id="dlPlacas"></datalist><datalist id="dlMotoristas"></datalist><datalist id="dlOrigens"></datalist><datalist id="dlDestinos"></datalist>
+      </form>
+      <div class="cad-form" id="planForm">
         <div class="row">
           <div class="fld"><label for="progData">Data da programação</label><input type="date" id="progData"></div>
           <div class="fld" style="flex:2">
@@ -382,7 +407,7 @@
       </div>
       <h3>Programações guardadas</h3>
       <div class="prog-filtros">
-        <div class="f busca"><label for="pgBusca">Buscar</label><input id="pgBusca" placeholder="Placa, motorista, origem ou cliente"></div>
+        <div class="f busca"><label for="pgBusca">Buscar</label><input id="pgBusca" placeholder="Placa, nota, motorista, origem ou cliente"></div>
         <div class="f"><label for="pgDe">De</label><input type="date" id="pgDe"></div>
         <div class="f"><label for="pgAte">Até</label><input type="date" id="pgAte"></div>
         <button class="btn btn-ghost" id="pgTodas">Ver todas</button>
@@ -555,7 +580,8 @@ $('btnAtualizar').addEventListener('click',carregarViagens);
    Só busca o que mudou, sem mexer nos filtros nem no que estiver aberto. */
 let buscando=false, buscarDeNovo=false, esperaT=null;
 async function buscarNovidades(){
-  if(!marca || document.hidden) return;
+  if(document.hidden) return;
+  if(!marca) return carregarViagens(); // ainda não havia nenhuma viagem
   if(buscando){ buscarDeNovo=true; return; }
   if(Date.now()-ultimaCompleta>10*60*1000) return carregarViagens();
   buscando=true;
@@ -613,7 +639,7 @@ const palavras=t=>normTxt(t).split(/[^A-Z0-9]+/).filter(x=>x.length>2 && !['LTDA
 const emComum=(a,b)=>{ const B=new Set(palavras(b)); return palavras(a).filter(x=>B.has(x)).length; };
 const diaViagem=v=>String(v.data_carregamento||v.data_entrega||'').slice(0,10);
 /* Liga cada viagem programada a uma realizada: 1º pela escolha do motorista no app;
-   depois por mesma placa e mesmo dia de carregamento, preferindo o destino mais parecido. */
+   depois por mesma placa e mesmo dia de carregamento, preferindo a mesma nota e o destino mais parecido. */
 function cruzar(regs, dia){
   const usadas=new Set(), par=new Map();
   const ligar=(r,v)=>{ par.set(r.id,v); usadas.add(v.id); };
@@ -622,7 +648,7 @@ function cruzar(regs, dia){
   const pares=[];
   regs.filter(r=>!par.has(r.id)).forEach(r=>antigasPrimeiro.forEach(v=>{
     if(!usadas.has(v.id) && diaViagem(v)===dia && normPlaca(v.placa)===normPlaca(r.placa))
-      pares.push({r,v,n:emComum(r.destino||r.cliente,v.destino)});
+      pares.push({r,v,n:emComum(r.destino||r.cliente,v.destino)+(r.nf&&String(r.nf).trim()===String(v.nf||'').trim()?100:0)});
   }));
   pares.sort((a,b)=>b.n-a.n).forEach(p=>{ if(!par.has(p.r.id) && !usadas.has(p.v.id)) ligar(p.r,p.v); });
   return regs.map(r=>({r,v:par.get(r.id)||null}))
@@ -643,7 +669,7 @@ function renderPx(){
       const outro=r&&v&&v.destino&&dest&&!emComum(dest,v.destino);
       const trocou=r&&v&&r.motorista&&v.motorista&&!emComum(r.motorista,v.motorista);
       return '<tr'+(v?' data-i="'+i+'" tabindex="0"':'')+'><td data-l="Situação"><span class="selo '+k+'">'+PX[k]+'</span></td>'+
-        '<td data-l="Placa" class="nw"><b>'+esc((r||v).placa||'-')+'</b></td>'+
+        '<td data-l="Placa" class="nw"><b>'+esc((r||v).placa||'-')+'</b>'+((r||v).nf?'<small>Nota '+esc((r||v).nf)+'</small>':'')+'</td>'+
         '<td data-l="Motorista">'+esc((r&&r.motorista)||(v&&v.motorista)||'-')+(trocou?'<small class="rep">Quem fez: '+esc(v.motorista)+'</small>':'')+'</td>'+
         '<td class="rota-cell">'+(r?rotaHtml(r.origem,dest):rotaHtml(v.origem,v.destino))+(outro?'<small class="rep">Entregue em: '+esc(v.destino)+'</small>':'')+'</td>'+
         '<td data-l="Peso NF programado" class="n">'+esc(r&&r.peso_nf||'-')+'</td>'+
@@ -1082,12 +1108,87 @@ async function toggleCad(id, ativar){
 $('btnProgramacao').addEventListener('click',()=>{
   $('progBg').classList.add('show');
   if(!$('progData').value) $('progData').value=hojeLocal();
-  fecharEscolha(); carregarProgLista();
+  fecharEscolha(); carregarProgLista(); carregarListas();
 });
 $('progX').addEventListener('click',()=>$('progBg').classList.remove('show'));
 $('progBg').addEventListener('click',e=>{ if(e.target===$('progBg')) $('progBg').classList.remove('show'); });
 $('progData').addEventListener('change',fecharEscolha);
 $('progArquivo').addEventListener('change',fecharEscolha);
+/* ---------- PROGRAMAR MANUALMENTE ---------- */
+let manEditId=null, manMot=[];
+function modoProg(m){
+  $('progModos').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('manForm').style.display=m==='manual'?'':'none'; $('planForm').style.display=m==='manual'?'none':'';
+}
+$('progModos').addEventListener('click',e=>{ const m=e.target.dataset.m; if(!m) return; if(manEditId) limparManual(); modoProg(m); if(m==='manual') $('manPlaca').focus(); });
+$('manData').value=hojeLocal();
+// sugestões vindas dos cadastros, com os mesmos nomes que aparecem no app do motorista
+async function carregarListas(){
+  const nome=(c,sep)=>(c.nome+(c.cidade&&!c.nome.toUpperCase().includes(c.cidade.toUpperCase())?sep+c.cidade:'')).toUpperCase();
+  const [f,c,m,v]=await Promise.all([
+    supa.from('fornecedores').select('nome,cidade').eq('ativo',true).order('nome'), supa.from('clientes').select('nome,cidade').eq('ativo',true).order('nome'),
+    supa.from('motoristas').select('nome,placa').eq('ativo',true).order('nome'), supa.from('veiculos').select('placa').eq('ativo',true).eq('tipo','cavalo').order('placa')]);
+  manMot=m.data||[];
+  const por=(id,xs)=>{ $(id).innerHTML=[...new Set(xs)].map(x=>'<option value="'+esc(x).replace(/"/g,'&quot;')+'">').join(''); };
+  por('dlOrigens',(f.data||[]).map(x=>nome(x,' - '))); por('dlDestinos',(c.data||[]).map(x=>nome(x,' ')));
+  por('dlMotoristas',manMot.map(x=>x.nome)); por('dlPlacas',(v.data||[]).map(x=>x.placa));
+}
+// placa com um motorista só no cadastro: já preenche
+$('manPlaca').addEventListener('change',()=>{
+  const p=normPlaca($('manPlaca').value), ms=manMot.filter(m=>normPlaca(m.placa)===p);
+  if(p && ms.length===1 && !$('manMotorista').value.trim()) $('manMotorista').value=ms[0].nome;
+});
+function limparManual(){
+  manEditId=null; ['manPlaca','manNf','manMotorista','manPeso','manOrigem','manDestino'].forEach(id=>$(id).value='');
+  $('manSalvar').textContent='Programar viagem'; $('manCancelar').style.display='none';
+}
+$('manCancelar').addEventListener('click',limparManual);
+function editarProg(r){
+  modoProg('manual'); manEditId=r.id;
+  $('manData').value=String(r.data_programacao).slice(0,10); $('manPlaca').value=r.placa||''; $('manNf').value=r.nf||''; $('manMotorista').value=r.motorista||'';
+  $('manPeso').value=r.peso_nf||''; $('manOrigem').value=r.origem||''; $('manDestino').value=r.destino||r.cliente||'';
+  $('manSalvar').textContent='Salvar alteração'; $('manCancelar').style.display='';
+  $('progBg').scrollTop=0; $('manPlaca').focus();
+}
+$('manForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=id=>$(id).value.trim();
+  for(const [id,n] of [['manData','a data'],['manPlaca','a placa do cavalo'],['manOrigem','a origem'],['manDestino','o destino']])
+    if(!v(id)){ avisar('Preencha '+n+'.'); $(id).focus(); return; }
+  const reg={data_programacao:v('manData'),placa:v('manPlaca').toUpperCase(),nf:v('manNf')||null,motorista:v('manMotorista').toUpperCase()||null,
+    peso_nf:v('manPeso')||null,origem:v('manOrigem').toUpperCase(),destino:v('manDestino').toUpperCase()};
+  const b=$('manSalvar'), editando=manEditId; b.disabled=true;
+  try{
+    const {data,error}=editando
+      ? await supa.from('programacao').update(reg).eq('id',editando).select('id')
+      : await supa.from('programacao').insert({...reg,manual:true}).select('id');
+    if(error) throw error;
+    if(!data.length) throw new Error('esta programação não existe mais');
+    limparManual(); mostrarDia(reg.data_programacao); carregarPx();
+    avisar(editando?'Programação alterada.':'Viagem programada para '+reg.placa+' em '+dataBR(reg.data_programacao)+'.');
+    if(!editando) $('manPlaca').focus();
+  }catch(e){ avisar(erroProg(e)); }
+  finally{ b.disabled=false; }
+});
+// primeiro clique pede confirmação no próprio botão
+function excluirProg(r,b){
+  if(b.dataset.ok!=='1'){ b.dataset.ok='1'; b.textContent='Confirmar'; setTimeout(()=>{ b.dataset.ok=''; b.textContent='Excluir'; },4000); return; }
+  b.disabled=true;
+  supa.from('programacao').delete().eq('id',r.id).then(({error})=>{
+    if(error){ b.disabled=false; avisar('Não foi possível excluir: '+error.message); return; }
+    if(manEditId===r.id) limparManual();
+    pgRegs=pgRegs.filter(x=>x.id!==r.id); renderProgLista(); carregarPx(); avisar('Programação excluída.');
+  });
+}
+function erroProg(e){ const m=e.message||String(e); return /'(nf|manual)' column/.test(m)?'Falta rodar o arquivo romaneio_programacao_manual.sql no Supabase.':'Não foi salvo: '+m; }
+// garante que o dia gravado apareça na lista
+function mostrarDia(data){
+  $('pgBusca').value='';
+  if($('pgDe').value && $('pgDe').value>data) $('pgDe').value=data;
+  if($('pgAte').value && $('pgAte').value<data) $('pgAte').value=data;
+  carregarProgLista();
+}
+
 function fecharEscolha(){ $('progEscolha').style.display='none'; $('progEscolha').innerHTML=''; }
 // abre mostrando os últimos 7 dias e o que já estiver programado para a frente
 (()=>{ const d=new Date(); d.setDate(d.getDate()-7); $('pgDe').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
@@ -1125,6 +1226,7 @@ $('progImportar').addEventListener('click',async ()=>{
       return {
         data_programacao:data,
         placa:placa,
+        nf:col(r,['Nota','NF','Nota Fiscal','Número NF','Nº NF','Nº Nota'])||null,
         motorista:col(r,['Motorista']),
         tipo:col(r,['Tipo']),
         origem:col(r,['Saída','Saida','Origem']),
@@ -1139,15 +1241,17 @@ $('progImportar').addEventListener('click',async ()=>{
     if(!regs.length){ avisar('Nenhuma linha válida (precisa ter Placa Cavalo).'); return; }
     const {data:antigas,error}=await supa.from('programacao').select('*').eq('data_programacao',data);
     if(error) throw error;
-    if(!antigas.length){ await gravarProg(regs,data,[]); return; }
+    // as manuais nunca são trocadas pela planilha
+    const daPlanilha=antigas.filter(a=>!a.manual), manuais=antigas.length-daPlanilha.length;
+    if(!daPlanilha.length){ await gravarProg(regs,data,[]); return; }
     // já existe programação nesse dia: pergunta antes
-    $('progEscolha').innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(antigas.length,'viagem','viagens')+'.</b>'+
-      '<p>Acrescentar mantém as que já estão e inclui só as linhas novas. Substituir troca todas pelas da planilha.</p>'+
+    $('progEscolha').innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(daPlanilha.length,'viagem','viagens')+'.</b>'+
+      '<p>Acrescentar mantém as que já estão e inclui só as linhas novas. Substituir troca todas pelas da planilha.'+(manuais?' As programadas manualmente continuam.':'')+'</p>'+
       '<div><button class="btn btn-primary" id="peMais">Acrescentar</button><button class="btn btn-ghost" id="peTroca">Substituir</button><button class="btn btn-ghost" id="peNao">Cancelar</button></div>';
     $('progEscolha').style.display='';
     $('peNao').addEventListener('click',fecharEscolha);
-    $('peTroca').addEventListener('click',()=>gravarProg(regs,data,antigas));
-    $('peMais').addEventListener('click',()=>gravarProg(soNovas(regs,antigas),data,[]));
+    $('peTroca').addEventListener('click',()=>gravarProg(regs,data,daPlanilha));
+    $('peMais').addEventListener('click',()=>gravarProg(soNovas(regs,daPlanilha),data,[]));
   }catch(e){ avisar('Erro ao importar: '+(e.message||e)); }
 });
 
@@ -1170,12 +1274,8 @@ async function gravarProg(regs,data,apagar){
     }
     avisar(plural(regs.length,'viagem programada','viagens programadas')+' para '+dataBR(data)+'.');
     $('progArquivo').value='';
-    // garante que o dia importado apareça na lista
-    $('pgBusca').value='';
-    if($('pgDe').value && $('pgDe').value>data) $('pgDe').value=data;
-    if($('pgAte').value && $('pgAte').value<data) $('pgAte').value=data;
-    carregarProgLista(); carregarPx();
-  }catch(e){ avisar('Erro ao importar: '+(e.message||e)); }
+    mostrarDia(data); carregarPx();
+  }catch(e){ avisar(erroProg(e)); }
   finally{ fecharEscolha(); $('progImportar').disabled=false; }
 }
 
@@ -1200,19 +1300,23 @@ async function carregarProgLista(){
 }
 function renderProgLista(){
   const q=normTxt($('pgBusca').value).trim(), dias=new Map();
-  pgRegs.filter(r=>!q || normTxt([r.placa,r.motorista,r.origem,r.cliente,r.unidade,r.destino].join(' ')).includes(q) || (normPlaca(q) && normPlaca(r.placa).includes(normPlaca(q))))
+  pgRegs.filter(r=>!q || normTxt([r.placa,r.nf,r.motorista,r.origem,r.cliente,r.unidade,r.destino].join(' ')).includes(q) || (normPlaca(q) && normPlaca(r.placa).includes(normPlaca(q))))
     .forEach(r=>{ const d=String(r.data_programacao).slice(0,10); if(!dias.has(d)) dias.set(d,[]); dias.get(d).push(r); });
   if(!dias.size){ $('progLista').innerHTML='<div class="vazio">Nenhuma programação com estes filtros. Mude o período ou clique em Ver todas.</div>'; return; }
   let h='';
   dias.forEach((rs,d)=>{
     const sem=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
     h+='<div class="prog-dia"><div><b>'+dataBR(d)+'</b><span>'+sem+', '+plural(rs.length,'viagem','viagens')+'</span></div><button class="cad-mini" data-dia="'+d+'">Ver realizado</button></div>'+
-      '<div class="tab"><table><thead><tr><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th></tr></thead><tbody>'+
-      rs.map(r=>'<tr><td data-l="Placa" class="nw"><b>'+esc(r.placa)+'</b></td><td data-l="Motorista">'+esc(r.motorista||'-')+'</td>'+
-        '<td class="rota-cell">'+rotaHtml(r.origem,r.destino||r.cliente)+'</td><td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td></tr>').join('')+
+      '<div class="tab"><table><thead><tr><th>Placa</th><th>Nota</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th></th></tr></thead><tbody>'+
+      rs.map(r=>'<tr><td data-l="Placa" class="nw"><b>'+esc(r.placa)+'</b>'+(r.manual?'<small>Manual</small>':'')+'</td><td data-l="Nota">'+esc(r.nf||'-')+'</td><td data-l="Motorista">'+esc(r.motorista||'-')+'</td>'+
+        '<td class="rota-cell">'+rotaHtml(r.origem,r.destino||r.cliente)+'</td><td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td>'+
+        '<td class="acoes"><button class="cad-mini" data-pe="'+r.id+'">Editar</button><button class="cad-mini del" data-px="'+r.id+'">Excluir</button></td></tr>').join('')+
       '</tbody></table></div>';
   });
   $('progLista').innerHTML=h;
+  const reg=id=>pgRegs.find(x=>String(x.id)===id);
+  $('progLista').querySelectorAll('[data-pe]').forEach(b=>b.addEventListener('click',()=>editarProg(reg(b.dataset.pe))));
+  $('progLista').querySelectorAll('[data-px]').forEach(b=>b.addEventListener('click',()=>excluirProg(reg(b.dataset.px),b)));
   $('progLista').querySelectorAll('[data-dia]').forEach(b=>b.addEventListener('click',()=>{
     $('progBg').classList.remove('show'); $('pxData').value=b.dataset.dia; pxRegs=[];
     document.querySelector('.aba[data-v="prog"]').click();
