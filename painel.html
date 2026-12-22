@@ -139,6 +139,39 @@
   .status-btn.sel-c{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
   .status-btn.sel-p{border-color:var(--danger);color:var(--danger);background:var(--dangerbg)}
 
+  .abas{display:flex;gap:26px;margin:-6px 0 22px;border-bottom:1px solid var(--line)}
+  .aba{background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 0;font-size:16px;font-weight:600;color:var(--muted);cursor:pointer}
+  .aba:hover{color:var(--ink)} .aba.on{border-color:var(--accent);color:var(--ink)}
+  .selo.entregue{color:var(--ok);background:var(--okbg)}
+  .selo.falta{color:var(--warn);background:var(--warnbg)}
+  .selo.fora{color:#2f4a63;background:#e6edf4}
+  .dia{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
+  .dia .f{display:flex;flex-direction:column;gap:6px;width:180px}
+  textarea{font:inherit;font-size:15px;width:100%;min-height:76px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);resize:vertical}
+  textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.16)}
+  .motivos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .motivos button{border:1px solid var(--line);background:#fff;border-radius:6px;min-height:36px;padding:6px 10px;font-size:14px;cursor:pointer;color:var(--ink)}
+  .motivos button:hover{background:var(--soft)}
+  .duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .edicao{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+  .edicao>div{display:flex;flex-direction:column;gap:6px;min-width:0} .edicao .full{grid-column:1/-1}
+  .modal-body h3:first-child{margin-top:0}
+  .hist{list-style:none;margin:0;padding:0}
+  .hist li{padding:10px 0;border-top:1px solid var(--line2);font-size:14px} .hist li:first-child{border-top:none;padding-top:0}
+  .hist small{display:block;color:var(--muted);font-size:13px}
+  .excluir{display:flex;gap:8px}
+
+  .rep{color:var(--danger);font-weight:600}
+  .aviso{background:var(--dangerbg);color:var(--danger);border-radius:8px;padding:12px 14px;margin-bottom:20px;font-size:14px;font-weight:500}
+  .excluir{margin-top:28px;padding-top:18px;border-top:1px solid var(--line2)}
+  .btn-perigo{background:#fff;color:var(--danger);border-color:var(--danger)}
+  .btn-perigo:hover{background:var(--dangerbg)}
+  .btn-perigo.cheio{background:var(--danger);color:#fff}
+  .btn:disabled{opacity:.6;cursor:default}
+  .conf b{display:block;font-size:16px}
+  .conf p{margin:4px 0 14px;font-size:14px;color:var(--muted)}
+  .conf div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
   /* cadastros e programação */
   .cad-tabs{display:flex;gap:22px;margin:-8px 0 22px;border-bottom:1px solid var(--line2);overflow-x:auto}
   .cad-tab{background:none;border:none;border-bottom:3px solid transparent;color:var(--muted);padding:10px 0;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -162,7 +195,7 @@
   .viewer.show{display:flex}
   .viewer img{max-width:100%;max-height:100%;border-radius:6px}
   .viewer .vx{position:absolute;top:16px;right:16px;display:grid;place-items:center;background:#fff;color:var(--ink);border:none;border-radius:8px;width:44px;height:44px;cursor:pointer}
-  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--head);color:#fff;padding:13px 18px;border-radius:10px;font-weight:500;box-shadow:0 8px 24px rgba(24,32,15,.3);z-index:90;width:max-content;max-width:90%;visibility:hidden}
+  .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--head);color:#fff;padding:13px 18px;border-radius:10px;font-weight:500;box-shadow:0 8px 24px rgba(24,32,15,.3);z-index:90;width:max-content;max-width:90%;visibility:hidden}
   .toast.show{visibility:visible}
 
   @media(max-width:860px){
@@ -197,6 +230,8 @@
     <img class="login-logo" src="icon-512.png" alt="HBJ Biomassa">
     <h1>Torre de Controle</h1>
     <p>Acesso do administrador</p>
+    <label for="email">E-mail</label>
+    <input type="email" id="email" autocomplete="username" style="margin-bottom:14px">
     <label for="senha">Senha</label>
     <input type="password" id="senha" autocomplete="current-password">
     <div class="login-err" id="loginErr" role="alert"></div>
@@ -224,6 +259,16 @@
   </div></div>
 
   <div class="wrap">
+    <div class="abas">
+      <button class="aba on" data-v="viagens">Viagens</button>
+      <button class="aba" data-v="prog">Programado x realizado</button>
+    </div>
+    <div id="vProg" style="display:none">
+      <div class="dia"><div class="f"><label for="pxData">Dia da programação</label><input type="date" id="pxData"></div></div>
+      <div class="kpis" id="pxKpis"></div>
+      <div id="pxLista"></div>
+    </div>
+    <div id="vViagens">
     <div class="kpis" id="kpis"></div>
 
     <div class="filtros">
@@ -249,6 +294,7 @@
       <span class="sub" id="contagem"></span>
     </div>
     <div id="listaArea"><div class="loading">Carregando viagens</div></div>
+    </div>
   </div>
 </div>
 
@@ -324,19 +370,29 @@ const $=id=>document.getElementById(id);
 let supa=null, viagens=[], filtradas=[];
 try{ if(window.supabase) supa=window.supabase.createClient(window.SUPA_URL, window.SUPA_KEY); }catch(e){}
 
-/* ---------- LOGIN ---------- */
-function entrar(){
-  const s=$('senha').value;
-  if(s===window.ADMIN_SENHA){
-    sessionStorage.setItem('rom_admin','1');
-    mostrarPainel();
-  }else{
-    $('loginErr').textContent='Senha incorreta.';
-  }
+/* ---------- LOGIN (conferido pelo banco) ---------- */
+async function entrar(){
+  const b=$('btnEntrar'), email=$('email').value.trim(), senha=$('senha').value;
+  if(!email||!senha){ $('loginErr').textContent='Preencha o e-mail e a senha.'; return; }
+  if(!supa){ $('loginErr').textContent='Sem conexão. Verifique a internet e recarregue a página.'; return; }
+  b.disabled=true; b.textContent='Entrando'; $('loginErr').textContent='';
+  const {error}=await supa.auth.signInWithPassword({email,password:senha});
+  if(error) $('loginErr').textContent=/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':'Não foi possível entrar: '+error.message;
+  else{ $('senha').value=''; await conferirAcesso(); }
+  b.disabled=false; b.textContent='Entrar no painel';
+}
+async function conferirAcesso(){
+  const {data,error}=await supa.rpc('eh_admin');
+  if(data===true){ mostrarPainel(); return; }
+  if(error) $('loginErr').textContent=/eh_admin/.test(error.message)?'Falta rodar o arquivo romaneio_seguranca.sql no Supabase.':'Não foi possível conferir o acesso: '+error.message;
+  else{ await supa.auth.signOut(); $('loginErr').textContent='Este usuário não é administrador.'; }
 }
 $('btnEntrar').addEventListener('click',entrar);
-$('senha').addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); });
-if(sessionStorage.getItem('rom_admin')==='1'){ /* já logado nesta sessão */ setTimeout(mostrarPainel,0); }
+['email','senha'].forEach(id=>$(id).addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); }));
+if(supa){
+  supa.auth.getSession().then(({data})=>{ if(data.session) conferirAcesso(); });
+  supa.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT' && $('painel').style.display!=='none') location.reload(); });
+}
 
 /* ---------- Fundo rotativo do login (troca a cada 10 min, com desfoque) ---------- */
 // Coloque suas fotos no repositório com estes nomes. Pode ter quantas quiser (bg1, bg2, bg3...).
@@ -365,12 +421,13 @@ const BG_FALLBACK = 'linear-gradient(135deg,#1c2e10 0%,#2a3a16 40%,#44551f 100%)
   }
 })();
 
-$('btnSair').addEventListener('click',()=>{ sessionStorage.removeItem('rom_admin'); location.reload(); });
+$('btnSair').addEventListener('click',()=>supa.auth.signOut());
 
 function mostrarPainel(){
   $('loginWrap').style.display='none';
   $('painel').style.display='';
   carregarViagens();
+  ligarAoVivo();
 }
 
 /* ---------- utils ---------- */
@@ -379,6 +436,9 @@ function avisar(m){ const t=$('toast'); t.textContent=m; t.classList.add('show')
 // data de hoje no fuso do computador (toISOString vira o dia às 21h no Brasil)
 function hojeLocal(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function lotes(a){ const o=[]; for(let i=0;i<a.length;i+=100) o.push(a.slice(i,i+100)); return o; }
+// peso da viagem = soma de todas as carretas, separado por unidade (t não se soma com m³)
+function pesos(v,o){ o=o||{}; (v.cargas&&v.cargas.length?v.cargas:[v]).forEach(c=>{ if(c.peso!=null){ const u=c.unidade||'t'; o[u]=(o[u]||0)+Number(c.peso); } }); return o; }
+function pesoTxt(v){ const p=Object.entries(pesos(v)); return p.length?p.map(x=>brPeso(x[1])+' '+esc(x[0])).join(' + '):'-'; }
 function plural(n,um,varios){ return n+' '+(n===1?um:varios); }
 function rotaHtml(o,d,g){ return '<div class="rota'+(g?' g':'')+'"><span>'+esc(o||'Origem não informada')+'</span><span>'+esc(d||'Destino não informado')+'</span></div>'; }
 function esc(s){ const d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
@@ -388,51 +448,166 @@ function dthBR(s){ if(!s) return ''; const d=new Date(s); return d.toLocaleDateS
 const STATUS_LABEL={a_conferir:'A conferir',conferida:'Conferida',pendencia:'Com pendência'};
 
 /* ---------- CARREGAR ---------- */
+let marca='', ultimaCompleta=0; // marca = alteração mais recente já recebida do banco
+async function comCargas(vs){
+  const por={};
+  // em lotes de 100: uma lista muito longa de uma vez é recusada pelo servidor
+  const partes=await Promise.all(lotes(vs.map(v=>v.id)).map(l=>supa.from('cargas').select('*').in('viagem_id',l).order('ordem',{ascending:true})));
+  partes.forEach(({data,error})=>{ if(error) throw error; data.forEach(c=>(por[c.viagem_id]=por[c.viagem_id]||[]).push(c)); });
+  return vs.map(v=>({...v, cargas:por[v.id]||[]}));
+}
+function guardarMarca(vs){ vs.forEach(v=>{ if(v.atualizado_em>marca) marca=v.atualizado_em; }); }
+function mostrarHora(){ $('subInfo').textContent=plural(viagens.length,'viagem','viagens')+' no total, atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 async function carregarViagens(){
-  if(!supa){ $('listaArea').innerHTML='<div class="vazio">Sem conexão com o banco. Verifique a configuração.</div>'; return; }
-  $('listaArea').innerHTML='<div class="loading">Carregando viagens</div>';
+  if(!supa) return;
+  if(!viagens.length) $('listaArea').innerHTML='<div class="loading">Carregando viagens</div>';
   try{
-    const {data:vs, error}=await supa.from('viagens').select('*').order('criado_em',{ascending:false});
-    if(error) throw error;
-    // carrega cargas de todas as viagens
-    const ids=(vs||[]).map(v=>v.id);
-    let cargasPorViagem={};
-    if(ids.length){
-      // em lotes de 100: uma lista muito longa de uma vez é recusada pelo servidor
-      const partes=await Promise.all(lotes(ids).map(l=>supa.from('cargas').select('*').in('viagem_id',l).order('ordem',{ascending:true})));
-      partes.forEach(({data:cs,error:ec})=>{
-        if(ec) throw ec;
-        (cs||[]).forEach(c=>{ (cargasPorViagem[c.viagem_id]=cargasPorViagem[c.viagem_id]||[]).push(c); });
-      });
+    let vs=[];
+    for(let de=0;;de+=1000){ // o banco devolve no máximo 1000 por vez
+      const {data,error}=await supa.from('viagens').select('*').order('criado_em',{ascending:false}).order('id').range(de,de+999);
+      if(error) throw error;
+      vs=vs.concat(data); if(data.length<1000) break;
     }
-    viagens=(vs||[]).map(v=>({...v, cargas:cargasPorViagem[v.id]||[]}));
-    if(!filtroInicialAplicado){ aplicarFiltroPadrao(); filtroInicialAplicado=true; }
-    else { aplicarFiltros(); } // aplicarFiltros já atualiza os KPIs conforme o filtro
-    $('subInfo').textContent=plural(viagens.length,'viagem','viagens')+' no total, atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    viagens=await comCargas(vs); guardarMarca(vs); ultimaCompleta=Date.now();
+    if(!filtroInicialAplicado){ aplicarFiltroPadrao(); filtroInicialAplicado=true; } else aplicarFiltros();
+    mostrarHora(); carregarPx();
   }catch(e){
-    $('listaArea').innerHTML='<div class="vazio">Erro ao carregar: '+esc(e.message||e)+'</div>';
+    if(viagens.length) avisar('Não foi possível atualizar: '+(e.message||e));
+    else $('listaArea').innerHTML='<div class="vazio">Erro ao carregar: '+esc(e.message||e)+'</div>';
   }
 }
 $('btnAtualizar').addEventListener('click',carregarViagens);
 
+/* ---------- AO VIVO ----------
+   O banco avisa na hora que algo muda. A cada 30s o painel também confere, caso o aviso se perca.
+   Só busca o que mudou, sem mexer nos filtros nem no que estiver aberto. */
+let buscando=false, buscarDeNovo=false, esperaT=null;
+async function buscarNovidades(){
+  if(!marca || document.hidden) return;
+  if(buscando){ buscarDeNovo=true; return; }
+  if(Date.now()-ultimaCompleta>10*60*1000) return carregarViagens();
+  buscando=true;
+  try{
+    const desde=new Date(new Date(marca).getTime()-60000).toISOString();
+    const {data,error}=await supa.from('viagens').select('*').gte('atualizado_em',desde);
+    if(error) throw error;
+    const mapa=new Map(viagens.map(v=>[v.id,v]));
+    const mudou=(await comCargas(data)).filter(v=>JSON.stringify(v)!==JSON.stringify(mapa.get(v.id)));
+    if(mudou.length){
+      const novas=mudou.filter(v=>!mapa.has(v.id));
+      mudou.forEach(v=>mapa.set(v.id,v)); guardarMarca(mudou);
+      viagens=[...mapa.values()].sort((a,b)=>a.criado_em<b.criado_em?1:-1);
+      aplicarFiltros(); carregarPx();
+      if(novas.length) avisar(novas.length===1?'Viagem nova: romaneio '+(novas[0].n_controle||'')+', '+(novas[0].motorista||''):novas.length+' viagens novas');
+    }
+    mostrarHora();
+  }catch(e){ console.warn('novidades',e); }
+  finally{ buscando=false; if(buscarDeNovo){ buscarDeNovo=false; buscarNovidades(); } }
+}
+function removerLocal(id){ viagens=viagens.filter(v=>v.id!==id); aplicarFiltros(); renderPx(); mostrarHora(); }
+let aoVivo=false;
+function ligarAoVivo(){
+  if(aoVivo) return; aoVivo=true;
+  supa.channel('painel')
+    .on('postgres_changes',{event:'*',schema:'public',table:'viagens'},m=>{
+      if(m.eventType==='DELETE'){ if(viagens.some(v=>v.id===m.old.id)) removerLocal(m.old.id); return; }
+      clearTimeout(esperaT); esperaT=setTimeout(buscarNovidades,1200); // junta avisos seguidos
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'programacao'},()=>{ clearTimeout(pxT); pxT=setTimeout(carregarPx,1200); })
+    .subscribe();
+  setInterval(buscarNovidades,30000);
+  document.addEventListener('visibilitychange',buscarNovidades);
+}
+
+/* ---------- PROGRAMADO x REALIZADO ---------- */
+let pxT=null, pxRegs=[], pxDados=[], pxErro='';
+$('pxData').value=hojeLocal();
+$('pxData').addEventListener('change',()=>{ pxRegs=[]; carregarPx(); });
+document.querySelectorAll('.aba').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.aba').forEach(x=>x.classList.toggle('on',x===b));
+  $('vProg').style.display=b.dataset.v==='prog'?'':'none'; $('vViagens').style.display=b.dataset.v==='prog'?'none':'';
+  if(b.dataset.v==='prog') carregarPx();
+}));
+async function carregarPx(){
+  if($('vProg').style.display==='none') return;
+  const dia=$('pxData').value; if(!dia){ $('pxKpis').innerHTML=''; $('pxLista').innerHTML='<div class="vazio">Escolha o dia.</div>'; return; }
+  const {data,error}=await supa.from('programacao').select('*').eq('data_programacao',dia).order('placa',{ascending:true});
+  if(dia!==$('pxData').value) return; // trocou o dia enquanto carregava
+  pxErro=error?error.message:''; pxRegs=data||[]; renderPx();
+}
+const normTxt=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const normPlaca=t=>normTxt(t).replace(/[^A-Z0-9]/g,'');
+const palavras=t=>normTxt(t).split(/[^A-Z0-9]+/).filter(x=>x.length>2 && !['LTDA','EIRELI','S/A'].includes(x));
+const emComum=(a,b)=>{ const B=new Set(palavras(b)); return palavras(a).filter(x=>B.has(x)).length; };
+const diaViagem=v=>String(v.data_carregamento||v.data_entrega||'').slice(0,10);
+/* Liga cada viagem programada a uma realizada: 1º pela escolha do motorista no app;
+   depois por mesma placa e mesmo dia de carregamento, preferindo o destino mais parecido. */
+function cruzar(regs, dia){
+  const usadas=new Set(), par=new Map();
+  const ligar=(r,v)=>{ par.set(r.id,v); usadas.add(v.id); };
+  const antigasPrimeiro=[...viagens].reverse();
+  regs.forEach(r=>{ const v=antigasPrimeiro.find(v=>v.programacao_id===r.id && !usadas.has(v.id)); if(v) ligar(r,v); });
+  const pares=[];
+  regs.filter(r=>!par.has(r.id)).forEach(r=>antigasPrimeiro.forEach(v=>{
+    if(!usadas.has(v.id) && diaViagem(v)===dia && normPlaca(v.placa)===normPlaca(r.placa))
+      pares.push({r,v,n:emComum(r.destino||r.cliente,v.destino)});
+  }));
+  pares.sort((a,b)=>b.n-a.n).forEach(p=>{ if(!par.has(p.r.id) && !usadas.has(p.v.id)) ligar(p.r,p.v); });
+  return regs.map(r=>({r,v:par.get(r.id)||null}))
+    .concat(antigasPrimeiro.filter(v=>!usadas.has(v.id) && diaViagem(v)===dia).map(v=>({r:null,v})));
+}
+const PX={falta:'Falta',fora:'Fora da programação',entregue:'Realizada'};
+function renderPx(){
+  if($('vProg').style.display==='none') return;
+  if(pxErro){ $('pxKpis').innerHTML=''; $('pxLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(pxErro)+'</div>'; return; }
+  const sit=x=>!x.v?'falta':(!x.r?'fora':'entregue'), ordem={falta:0,fora:1,entregue:2};
+  pxDados=cruzar(pxRegs,$('pxData').value).sort((a,b)=>ordem[sit(a)]-ordem[sit(b)]);
+  const n=k=>pxDados.filter(x=>sit(x)===k).length;
+  $('pxKpis').innerHTML=kpi('Programadas',pxRegs.length,'')+kpi('Realizadas',n('entregue'),'')+kpi('Faltam',n('falta'),n('falta')?'warn':'')+kpi('Fora da programação',n('fora'),'');
+  if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nenhuma programação neste dia. Importe a planilha em Programação.</div>'; return; }
+  $('pxLista').innerHTML='<div class="tab"><table><thead><tr><th>Situação</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF programado</th><th class="n">Peso entregue</th><th>Romaneio</th></tr></thead><tbody>'+
+    pxDados.map((x,i)=>{
+      const {r,v}=x, k=sit(x), dest=r&&(r.destino||r.cliente);
+      const outro=r&&v&&v.destino&&dest&&!emComum(dest,v.destino);
+      const trocou=r&&v&&r.motorista&&v.motorista&&!emComum(r.motorista,v.motorista);
+      return '<tr'+(v?' data-i="'+i+'" tabindex="0"':'')+'><td data-l="Situação"><span class="selo '+k+'">'+PX[k]+'</span></td>'+
+        '<td data-l="Placa" class="nw"><b>'+esc((r||v).placa||'-')+'</b></td>'+
+        '<td data-l="Motorista">'+esc((r&&r.motorista)||(v&&v.motorista)||'-')+(trocou?'<small class="rep">Quem fez: '+esc(v.motorista)+'</small>':'')+'</td>'+
+        '<td class="rota-cell">'+(r?rotaHtml(r.origem,dest):rotaHtml(v.origem,v.destino))+(outro?'<small class="rep">Entregue em: '+esc(v.destino)+'</small>':'')+'</td>'+
+        '<td data-l="Peso NF programado" class="n">'+esc(r&&r.peso_nf||'-')+'</td>'+
+        '<td data-l="Peso entregue" class="n">'+(v?pesoTxt(v):'-')+'</td>'+
+        '<td data-l="Romaneio">'+esc(v?v.n_controle||'-':'-')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  $('pxLista').querySelectorAll('tr[data-i]').forEach(tr=>{
+    tr.addEventListener('click',()=>abrirDetalhe(pxDados[+tr.dataset.i].v));
+    tr.addEventListener('keydown',e=>{ if(e.key==='Enter') tr.click(); });
+  });
+}
+
 /* ---------- KPIs (sempre de acordo com o filtro aplicado) ---------- */
 function renderKpis(lista){
   const base = Array.isArray(lista) ? lista : viagens;
-  let total=0, pesoTotal=0, aConferir=0;
+  let total=0, aConferir=0; const pt={};
   const motoristas=new Set();
   base.forEach(v=>{
     total++;
-    pesoTotal+=Number(v.peso)||0;
+    pesos(v,pt);
     if(v.status==='a_conferir') aConferir++;
     if(v.motorista) motoristas.add(v.motorista);
   });
   $('kpis').innerHTML=
     kpi('Viagens', total, 'accent')+
-    kpi('Peso total', brPeso(pesoTotal)+' <small>t</small>', 'ok')+
+    kpi('Peso total', brPeso(pt.t||0)+' <small>t</small>'+Object.keys(pt).filter(u=>u!=='t').map(u=>' <small>+ '+brPeso(pt[u])+' '+esc(u)+'</small>').join(''), 'ok')+
     kpi('A conferir', aConferir, 'warn')+
     kpi('Motoristas', motoristas.size, '');
 }
 function kpi(lbl,val,cls){ return '<div class="kpi '+cls+'"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div></div>'; }
+
+/* ---------- REPETIDAS: mesmo romaneio, nota, placa e data de entrega ---------- */
+const chaveViagem=v=>[v.n_controle,v.nf,v.placa,String(v.data_entrega||'').slice(0,10)].map(x=>String(x||'').trim().toUpperCase()).join('|');
+let contaChave={};
+function contarRepetidas(){ contaChave={}; viagens.forEach(v=>{ if(v.n_controle){ const k=chaveViagem(v); contaChave[k]=(contaChave[k]||0)+1; } }); }
+const repetida=v=>contaChave[chaveViagem(v)]>1;
 
 /* ---------- FILTROS ---------- */
 let filtroInicialAplicado=false;
@@ -447,6 +622,7 @@ function aplicarFiltroPadrao(){
 }
 
 function aplicarFiltros(){
+  contarRepetidas();
   const q=($('fBusca').value||'').toLowerCase().trim();
   const de=$('fDe').value, ate=$('fAte').value, st=$('fStatus').value;
   filtradas=viagens.filter(v=>{
@@ -455,7 +631,7 @@ function aplicarFiltros(){
     if(de && d && d<de) return false;
     if(ate && d && d>ate) return false;
     if(q){
-      const alvo=[v.n_controle,v.nf,v.motorista,v.placa,v.destino,v.origem,v.carreta1,v.carreta2].join(' ').toLowerCase();
+      const alvo=[v.n_controle,v.nf,v.motorista,v.placa,v.destino,v.origem,v.carreta1,v.carreta2,v.pendencia_motivo].concat((v.cargas||[]).flatMap(c=>[c.romaneio,c.nf,c.destino])).join(' ').toLowerCase();
       if(!alvo.includes(q)) return false;
     }
     return true;
@@ -473,13 +649,13 @@ function renderLista(){
     '</tr></thead><tbody>';
   filtradas.forEach((v,i)=>{
     html+='<tr data-i="'+i+'" tabindex="0">'+
-      '<td data-l="Romaneio"><b>'+esc(v.n_controle||'-')+'</b>'+(v.nf?'<small>Nota '+esc(v.nf)+'</small>':'')+'</td>'+
+      '<td data-l="Romaneio"><b>'+esc(v.n_controle||'-')+'</b>'+(v.nf?'<small>Nota '+esc(v.nf)+'</small>':'')+(repetida(v)?'<small class="rep">Repetida</small>':'')+'</td>'+
       '<td class="rota-cell">'+rotaHtml(v.origem,v.destino)+'</td>'+
       '<td data-l="Motorista">'+esc(v.motorista||'-')+'</td>'+
       '<td data-l="Placa" class="nw">'+esc(v.placa||'-')+'</td>'+
-      '<td data-l="Peso" class="n">'+brPeso(v.peso)+' '+esc(v.unidade||'')+'</td>'+
+      '<td data-l="Peso" class="n">'+pesoTxt(v)+'</td>'+
       '<td data-l="Entrega" class="nw">'+dataBR(v.data_entrega)+'</td>'+
-      '<td data-l="Status"><span class="selo '+(v.status||'a_conferir')+'">'+STATUS_LABEL[v.status||'a_conferir']+'</span></td>'+
+      '<td data-l="Status"><span class="selo '+(v.status||'a_conferir')+'">'+STATUS_LABEL[v.status||'a_conferir']+'</span>'+(v.status==='pendencia'&&v.pendencia_motivo?'<small>'+esc(v.pendencia_motivo)+'</small>':'')+'</td>'+
       '</tr>';
   });
   html+='</tbody></table></div>';
@@ -491,15 +667,18 @@ function renderLista(){
 }
 
 /* ---------- DETALHE ---------- */
-let viagemAberta=null;
-async function abrirDetalhe(v){
+let viagemAberta=null, editando=false;
+function abrirDetalhe(v){
+  v=viagens.find(x=>x.id===v.id)||v; editando=false;
   viagemAberta=v;
   $('modalTitulo').textContent='Romaneio '+(v.n_controle||'');
   const cargas=v.cargas||[], varias=cargas.length>1;
-  let h=rotaHtml(v.origem,v.destino,true)+
+  let h=(repetida(v)?'<div class="aviso">Há outra viagem com o mesmo romaneio, nota, placa e data de entrega. Confira as fotos das duas antes de excluir uma.</div>':'')+
+    (v.status==='pendencia'?'<div class="aviso"><b>Pendência:</b> '+esc(v.pendencia_motivo||'motivo não informado')+'</div>':'')+
+    rotaHtml(v.origem,v.destino,true)+
     '<div class="det-grid" style="margin-top:20px">'+
     det('Motorista', v.motorista)+det('Placa do cavalo', v.placa)+
-    det('Nota', v.nf)+det('Peso', brPeso(v.peso)+' '+(v.unidade||''))+
+    det('Nota', v.nf)+'<div class="det"><div class="k">Peso</div><div class="v">'+pesoTxt(v)+'</div></div>'+
     '</div><h3>'+(varias?'Cargas e canhotos':'Canhoto')+'</h3>';
   cargas.forEach((c,i)=>{
     if(varias) h+='<div class="carga-box"><span class="tag">Carreta '+(c.ordem||i+1)+'</span>'+rotaHtml(c.origem,c.destino)+
@@ -525,7 +704,7 @@ async function abrirDetalhe(v){
     det('Carreta 1', v.carreta1)+det('Carreta 2', v.carreta2)+
     det('Dolly', v.dolly)+det('Recebido por', v.recebimento)+
     det('Recebida no painel', dthBR(v.criado_em))+det('Observações', v.observacoes)+
-  '</div>';
+  '</div><div id="histArea"></div><div class="excluir"><button class="btn btn-ghost" id="btnCorrigir">Corrigir dados</button><button class="btn btn-perigo" id="btnExcluir">Excluir viagem</button></div>';
 
   const st=v.status||'a_conferir';
   $('modalPe').innerHTML='<div class="status-row">'+[['a_conferir','sel-a'],['conferida','sel-c'],['pendencia','sel-p']].map(o=>
@@ -534,33 +713,132 @@ async function abrirDetalhe(v){
   $('modalBody').innerHTML=h;
   $('modalBg').classList.add('show');
   $('modalBody').scrollTop=0;
+  $('btnExcluir').addEventListener('click',()=>confirmarExclusao(v));
+  $('btnCorrigir').addEventListener('click',()=>abrirCorrecao(v));
+  carregarHistorico(v);
   // fotos clicáveis
   $('modalBody').querySelectorAll('.foto-thumb').forEach(img=>{
     img.addEventListener('click',()=>{ $('viewerImg').src=img.dataset.full; $('viewer').classList.add('show'); });
   });
   // status clicável
   $('modalPe').querySelectorAll('.status-btn').forEach(b=>{
-    b.addEventListener('click',()=>mudarStatus(v, b.dataset.st));
+    b.addEventListener('click',()=>b.dataset.st==='pendencia'?pedirMotivo(v):mudarStatus(v, b.dataset.st, null));
   });
 }
 function det(k,v){ return '<div class="det"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v||'-')+'</div></div>'; }
 
-async function mudarStatus(v, novo){
+function confirmarExclusao(v){
+  $('modalPe').innerHTML='<div class="conf"><b>Excluir o romaneio '+esc(v.n_controle||'sem número')+'?</b>'+
+    '<p>A viagem e suas cargas saem do painel. As fotos são apagadas. Não dá para desfazer.</p>'+
+    '<div><button class="btn btn-ghost" id="excNao">Cancelar</button><button class="btn btn-perigo cheio" id="excSim">Excluir viagem</button></div></div>';
+  $('excNao').addEventListener('click',()=>abrirDetalhe(v));
+  $('excSim').addEventListener('click',()=>excluirViagem(v));
+  $('excNao').focus();
+}
+async function excluirViagem(v){
   if(!supa) return;
+  const b=$('excSim'); b.disabled=true; b.textContent='Excluindo';
   try{
-    const {error}=await supa.from('viagens').update({status:novo}).eq('id',v.id);
+    // as cargas são apagadas junto pelo banco; o select confirma que apagou mesmo
+    const {data,error}=await supa.from('viagens').delete().eq('id',v.id).select('id');
     if(error) throw error;
-    v.status=novo;
-    aplicarFiltros(); abrirDetalhe(v); // aplicarFiltros já atualiza os KPIs
+    if(!data || !data.length) throw new Error('o banco não apagou nenhuma viagem. Atualize o painel e tente de novo');
+    const fotos=(v.cargas||[]).flatMap(c=>String(c.foto_canhoto_path||'').split(';').filter(Boolean));
+    if(fotos.length) supa.storage.from('canhotos').remove(fotos).catch(()=>{});
+    $('modalBg').classList.remove('show');
+    removerLocal(v.id);
+    avisar('Romaneio '+(v.n_controle||'')+' excluído.');
+  }catch(e){ avisar('Não foi possível excluir: '+(e.message||e)); if($('modalBg').classList.contains('show')) confirmarExclusao(v); }
+}
+
+/* ---------- PENDÊNCIA COM MOTIVO ---------- */
+const MOTIVOS=['Canhoto ilegível','Canhoto sem assinatura','Peso diferente da nota','Falta foto','Km incorreto'];
+function pedirMotivo(v){
+  $('modalPe').innerHTML='<div class="motivos">'+MOTIVOS.map(m=>'<button type="button">'+m+'</button>').join('')+'</div>'+
+    '<label for="motivo">Qual é a pendência?</label><textarea id="motivo" style="margin:6px 0 10px"></textarea>'+
+    '<div class="duplo"><button class="btn btn-ghost" id="motNao">Cancelar</button><button class="btn btn-primary" id="motSim">Salvar pendência</button></div>';
+  const t=$('motivo'); t.value=v.pendencia_motivo||''; t.focus();
+  $('modalPe').querySelectorAll('.motivos button').forEach(b=>b.addEventListener('click',()=>{ t.value=t.value.trim()?t.value.trim()+'. '+b.textContent:b.textContent; t.focus(); }));
+  $('motNao').addEventListener('click',()=>abrirDetalhe(v));
+  $('motSim').addEventListener('click',()=>{ if(!t.value.trim()){ avisar('Escreva o motivo da pendência.'); t.focus(); return; } mudarStatus(v,'pendencia',t.value.trim()); });
+}
+async function mudarStatus(v, novo, motivo){
+  try{
+    const {data,error}=await supa.from('viagens').update({status:novo,pendencia_motivo:motivo}).eq('id',v.id).select();
+    if(error) throw error;
+    if(!data.length) throw new Error('viagem não encontrada. Atualize o painel');
+    viagens=viagens.map(x=>x.id===v.id?{...x,...data[0]}:x);
+    aplicarFiltros(); renderPx(); abrirDetalhe(v);
   }catch(e){ avisar('Não foi possível mudar o status: '+(e.message||e)); }
 }
 
+/* ---------- CORREÇÃO ---------- */
+const CV=[['motorista','Motorista'],['placa','Placa do cavalo','p'],['carreta1','Carreta 1','p'],['dolly','Dolly','p'],['carreta2','Carreta 2','p'],
+  ['data_carregamento','Carregamento','d'],['data_entrega','Entrega','d'],['km_inicial','Km inicial','i'],['km_final','Km final','i'],['recebimento','Recebido por'],['observacoes','Observações','','full']];
+const CC=[['romaneio','Romaneio'],['nf','Nota'],['peso','Peso','n'],['unidade','Unidade'],['produto','Produto','','full'],['origem','Origem','','full'],['destino','Destino','','full']];
+function abrirCorrecao(v){
+  editando=true;
+  const val=(x,t)=>x==null?'':t==='n'?String(x).replace('.',','):t==='d'?String(x).slice(0,10):x;
+  const campo=(id,c,x)=>'<div class="'+(c[3]||'')+'"><label for="'+id+'">'+c[1]+'</label><input id="'+id+'" type="'+(c[2]==='d'?'date':'text')+'"'+(c[2]==='n'?' inputmode="decimal"':c[2]==='i'?' inputmode="numeric"':'')+(c[2]==='p'?' style="text-transform:uppercase"':'')+' value="'+esc(val(x,c[2])).replace(/"/g,'&quot;')+'"></div>';
+  // viagem sem carga registrada: os dados da carga ficam na própria viagem
+  const cargas=v.cargas.length?v.cargas:[{...v,romaneio:v.n_controle,id:null}];
+  $('modalBody').innerHTML=cargas.map((c,i)=>'<h3>'+(cargas.length>1?'Carreta '+(c.ordem||i+1):'Carga')+'</h3><div class="edicao">'+CC.map(f=>campo('c'+i+'_'+f[0],f,c[f[0]])).join('')+'</div>').join('')+
+    '<h3>Viagem</h3><div class="edicao">'+CV.map(f=>campo('v_'+f[0],f,v[f[0]])).join('')+'</div>';
+  $('modalBody').scrollTop=0;
+  $('modalPe').innerHTML='<div class="duplo"><button class="btn btn-ghost" id="corNao">Cancelar</button><button class="btn btn-primary" id="corSim">Salvar correção</button></div>';
+  $('corNao').addEventListener('click',()=>abrirDetalhe(v));
+  $('corSim').addEventListener('click',()=>salvarCorrecao(v,cargas));
+}
+function lerCampo(id,c){
+  let x=$(id).value.trim(); if(!x) return null;
+  if(c[2]==='p') return x.toUpperCase();
+  if(c[2]==='n'||c[2]==='i'){
+    if(c[2]==='i') x=x.replace(/[.\s]/g,''); else if(x.includes(',')) x=x.replace(/\./g,'').replace(',','.');
+    const ok=c[2]==='i'?/^\d+$/.test(x):/^\d+(\.\d+)?$/.test(x);
+    if(!ok){ $(id).focus(); throw new Error(c[1]+' inválido'); }
+    return Number(x);
+  }
+  return x;
+}
+async function salvarCorrecao(v,cargas){
+  const b=$('corSim');
+  try{
+    const cs=cargas.map((c,i)=>{ const o={id:c.id}; CC.forEach(f=>o[f[0]]=lerCampo('c'+i+'_'+f[0],f)); return o; });
+    const dv={}; CV.forEach(f=>dv[f[0]]=lerCampo('v_'+f[0],f));
+    if(!cs[0].romaneio){ $('c0_romaneio').focus(); throw new Error('preencha o romaneio'); }
+    if(!dv.placa){ $('v_placa').focus(); throw new Error('preencha a placa do cavalo'); }
+    if(dv.km_inicial!=null && dv.km_final!=null && dv.km_final<=dv.km_inicial){ $('v_km_final').focus(); throw new Error('o km final tem que ser maior que o inicial'); }
+    const p=cs[0]; // a primeira carga também aparece como dados principais da viagem
+    Object.assign(dv,{n_controle:p.romaneio,nf:p.nf,peso:p.peso,unidade:p.unidade,produto:p.produto,origem:p.origem,destino:p.destino});
+    b.disabled=true; b.textContent='Salvando';
+    const {error}=await supa.rpc('corrigir_viagem',{p_id:v.id,p_viagem:dv,p_cargas:cs.filter(c=>c.id)});
+    if(error) throw error;
+    const {data,error:e2}=await supa.from('viagens').select('*').eq('id',v.id);
+    if(e2) throw e2;
+    const nova=(await comCargas(data))[0];
+    if(nova) viagens=viagens.map(x=>x.id===v.id?nova:x);
+    aplicarFiltros(); renderPx(); abrirDetalhe(v); avisar('Correção salva.');
+  }catch(e){ b.disabled=false; b.textContent='Salvar correção'; avisar('Não foi salvo: '+(e.message||e)); }
+}
+
+/* ---------- HISTÓRICO ---------- */
+const NOMES={n_controle:'Romaneio',nf:'Nota',status:'Status',pendencia_motivo:'Motivo da pendência',km_rodado:'Km rodado',unidade:'Unidade',produto:'Produto',peso:'Peso',origem:'Origem',destino:'Destino'};
+CV.forEach(c=>NOMES[c[0]]=c[1]); CC.forEach(c=>NOMES[c[0]]=c[1]);
+function valorHist(k,x){ if(x==null||x==='') return 'vazio'; if(k==='status') return STATUS_LABEL[x]||x; if(k==='peso') return brPeso(x); if(/^data_/.test(k)) return dataBR(x); return x; }
+async function carregarHistorico(v){
+  const {data,error}=await supa.from('historico').select('*').eq('viagem_id',v.id).order('id',{ascending:false});
+  const el=$('histArea'); if(!el || viagemAberta.id!==v.id || error || !data.length) return;
+  el.innerHTML='<h3>Histórico de alterações</h3><ul class="hist">'+data.map(h=>'<li>'+
+    Object.entries(h.mudancas||{}).filter(m=>NOMES[m[0]]).map(m=>(/^carreta /.test(h.acao)?'Carreta '+esc(h.acao.slice(8))+', ':'')+esc(NOMES[m[0]])+': '+esc(valorHist(m[0],m[1][0]))+' para <b>'+esc(valorHist(m[0],m[1][1]))+'</b>').join('<br>')+
+    '<small>'+dthBR(h.quando)+', '+esc(h.quem||'sistema')+'</small></li>').join('')+'</ul>';
+}
+
 $('modalX').addEventListener('click',()=>$('modalBg').classList.remove('show'));
-$('modalBg').addEventListener('click',e=>{ if(e.target===$('modalBg')) $('modalBg').classList.remove('show'); });
+$('modalBg').addEventListener('click',e=>{ if(e.target===$('modalBg') && !editando) $('modalBg').classList.remove('show'); });
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   if($('viewer').classList.contains('show')) $('viewer').classList.remove('show');
-  else if($('modalBg').classList.contains('show')) $('modalBg').classList.remove('show');
+  else if($('modalBg').classList.contains('show')){ if(!editando) $('modalBg').classList.remove('show'); }
   else if($('cadBg').classList.contains('show')) $('cadX').click();
   else $('progBg').classList.remove('show');
 });
@@ -575,15 +853,15 @@ $('btnExcel').addEventListener('click',()=>{
     const cargas=v.cargas&&v.cargas.length?v.cargas:[{ordem:1,romaneio:v.n_controle,nf:v.nf,peso:v.peso,unidade:v.unidade,produto:v.produto,origem:v.origem,destino:v.destino}];
     cargas.forEach(c=>{
       linhas.push({
-        'Romaneio': c.romaneio||v.n_controle||'', 'Nota': c.nf||v.nf||'',
+        'Romaneio': c.romaneio||v.n_controle||'', 'Nota': c.nf||'',
         'Carreta nº': c.ordem||1,
         'Origem': c.origem||v.origem||'', 'Destino': c.destino||v.destino||'',
-        'Produto': c.produto||v.produto||'', 'Peso': c.peso!=null?c.peso:v.peso,
+        'Produto': c.produto||v.produto||'', 'Peso': c.peso!=null?c.peso:'',
         'Unidade': c.unidade||v.unidade||'',
         'Data carregamento': dataBR(v.data_carregamento), 'Data entrega': dataBR(v.data_entrega),
         'Motorista': v.motorista||'', 'Placa': v.placa||'', 'Carreta 1': v.carreta1||'', 'Carreta 2': v.carreta2||'', 'Dolly': v.dolly||'',
         'Km rodado': v.km_rodado!=null?v.km_rodado:'',
-        'Recebido por': v.recebimento||'', 'Status': STATUS_LABEL[v.status||'a_conferir'],
+        'Recebido por': v.recebimento||'', 'Status': STATUS_LABEL[v.status||'a_conferir'], 'Pendência': v.pendencia_motivo||'',
         'Finalizado em': dthBR(v.criado_em)
       });
     });

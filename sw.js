@@ -4,7 +4,7 @@
    - ENVIA a fila direto ao Supabase de dentro do próprio SW,
      sem precisar reabrir o app (Background Sync + Periodic Sync).
    ============================================================ */
-const CACHE = 'romaneio-hbj-v4';
+const CACHE = 'romaneio-hbj-v5';
 const ARQUIVOS = [
   './','./index.html','./dados.js','./config.js','./sync.js','./manifest.json','./icon-192.png','./icon-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js'
@@ -105,6 +105,15 @@ async function dataUrlParaBlob(dataUrl){
   const resp = await fetch(dataUrl); return await resp.blob();
 }
 
+/* Grava uma linha com id gerado aqui no aparelho. Se a resposta se perder e a tentativa
+   repetir, o banco responde "já existe" (23505) e isso conta como enviado: nunca duplica. */
+async function gravar(tabela, corpo){
+  const r=await fetch(SUPA_URL+'/rest/v1/'+tabela, {method:'POST', headers:{...H,'Prefer':'return=minimal'}, body:JSON.stringify(corpo)});
+  if(r.ok) return;
+  const erro=await r.json().catch(()=>({}));
+  if(r.status===409 && erro.code==='23505') return;
+  const e=erroHttp(tabela,r); e.code=erro.code; throw e;
+}
 function erroHttp(oque,r){ const e=new Error(oque+' '+r.status); e.http=r.status; return e; }
 
 async function enviarUma(item){
@@ -117,13 +126,13 @@ async function enviarUma(item){
     data_carregamento:d.dataCarreg||null, data_entrega:d.dataEntrega||null,
     motorista:d.motorista||null, placa:d.placa||null, carreta1:d.carreta1||null, dolly:d.dolly||null, carreta2:d.carreta2||null,
     km_inicial:kmIni, km_final:kmFim, km_rodado:(kmFim&&kmIni)?(kmFim-kmIni):null,
-    observacoes:d.obs||null, recebimento:d.recebimento||null, assinatura_motorista:d.assinMot||null
+    observacoes:d.obs||null, recebimento:d.recebimento||null, assinatura_motorista:d.assinMot||null, programacao_id:d.programacaoId||null
   };
-  if(!prog.viagemId){
-  const rv=await fetch(SUPA_URL+'/rest/v1/viagens', {method:'POST', headers:{...H,'Prefer':'return=representation'}, body:JSON.stringify(viagem)});
-  if(!rv.ok) throw erroHttp('viagens',rv);
-  prog.viagemId=(await rv.json())[0].id;
-  await gravarProgresso(item.id,prog);
+  if(!prog.viagemId){ prog.viagemId=d.uuid||crypto.randomUUID(); await gravarProgresso(item.id,prog); }
+  if(!prog.viagemOk){
+    await gravar('viagens',{id:prog.viagemId,...viagem});
+    prog.viagemOk=true;
+    await gravarProgresso(item.id,prog);
   }
   const viagemId=prog.viagemId;
 
@@ -142,7 +151,7 @@ async function enviarUma(item){
       if(!prog.fotos[chave]){
         const blob=await dataUrlParaBlob(arr[k]);
         const path=viagemId+'/carga'+(i+1)+'_'+(k+1)+'_'+Date.now()+'.jpg';
-        const up=await fetch(SUPA_URL+'/storage/v1/object/canhotos/'+path, {method:'POST', headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':blob.type||'image/jpeg','x-upsert':'true'}, body:blob});
+        const up=await fetch(SUPA_URL+'/storage/v1/object/canhotos/'+path, {method:'POST', headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':blob.type||'image/jpeg'}, body:blob});
         if(!up.ok) throw erroHttp('foto',up); // não descarta foto: tenta de novo depois
         prog.fotos[chave]=path;
         await gravarProgresso(item.id,prog);
@@ -153,8 +162,13 @@ async function enviarUma(item){
   }
 
   // 4) grava cargas
-  const rc=await fetch(SUPA_URL+'/rest/v1/cargas', {method:'POST', headers:H, body:JSON.stringify(cargas.map(c=>({...c, viagem_id:viagemId})))});
-  if(!rc.ok) throw erroHttp('cargas',rc);
+  if(!prog.cargaIds){ prog.cargaIds=cargas.map(()=>crypto.randomUUID()); await gravarProgresso(item.id,prog); }
+  try{ await gravar('cargas',cargas.map((c,i)=>({id:prog.cargaIds[i], ...c, viagem_id:viagemId}))); }
+  catch(e){
+    // a viagem foi excluída no painel antes de terminar de chegar: manda inteira de novo
+    if(e.code==='23503'){ prog.viagemOk=false; await gravarProgresso(item.id,prog); }
+    throw e;
+  }
   return viagemId;
 }
 

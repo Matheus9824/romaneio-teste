@@ -388,7 +388,13 @@ let programacaoHoje = []; // linhas da programação de hoje
 function carregarProgramacaoLocal(){
   try{
     const salvo=JSON.parse(localStorage.getItem('rom_prog')||'null');
-    if(salvo && Array.isArray(salvo.linhas)){ programacaoHoje = salvo.linhas; return salvo; }
+    if(salvo && Array.isArray(salvo.linhas)){
+      // a de hoje; se não houver, a última que chegou (ex.: ficou sem sinal desde ontem)
+      const hoje=hojeLocal(), dia=r=>String(r.data_programacao||'').slice(0,10);
+      const dias=salvo.linhas.map(dia).filter(d=>d<=hoje).sort();
+      const usar=salvo.linhas.some(r=>dia(r)===hoje)||salvo.data===hoje ? hoje : dias[dias.length-1];
+      programacaoHoje = salvo.linhas.filter(r=>dia(r)===usar); return salvo;
+    }
   }catch(_){}
   return null;
 }
@@ -399,10 +405,10 @@ async function carregarProgramacao(){
   // 2) tenta atualizar pela internet
   try{
     const hoje=hojeLocal();
-    const {data,error}=await supa.from('programacao').select('*').eq('data_programacao',hoje);
+    const {data,error}=await supa.from('programacao').select('*').gte('data_programacao',hoje); // hoje e os próximos dias já importados
     if(error) throw error;
     if(data){
-      programacaoHoje = data;
+      programacaoHoje = data.filter(r=>String(r.data_programacao).slice(0,10)===hoje);
       // salva a cópia no aparelho pra abrir offline depois
       try{ localStorage.setItem('rom_prog', JSON.stringify({ data:hoje, linhas:data })); }catch(_){}
     }
@@ -477,67 +483,6 @@ async function carregarCadastros(){
       D.carretas=vei.data.filter(v=>v.tipo==='carreta').map(v=>({placa:v.placa,prop:v.proprietario||''}));
     }
   }catch(e){ console.warn('Falha ao carregar cadastros do banco, usando lista local:', e); }
-}
-
-/* Envia a viagem finalizada ao banco (viagem + cargas + fotos no Storage). */
-window.enviarViagemSupabase = enviarViagemSupabase;
-async function enviarViagemSupabase(d){
-  if(!supa) return {ok:false, motivo:'sem-conexao'};
-  try{
-    // 1) cria a viagem
-    const kmIni=parseInt((d.kmIni||'').replace(/\D/g,''),10)||null;
-    const kmFim=parseInt((d.kmFim||'').replace(/\D/g,''),10)||null;
-    const {data:v, error:ev}=await supa.from('viagens').insert({
-      n_controle:d.nControle, nf:d.nf||null, origem:d.origem||null, destino:d.destino||null,
-      produto:(d.produtos&&d.produtos[0])||null, peso:parseFloat((d.qtdEntregue||'').replace('.','').replace(',','.'))||null,
-      unidade:d.unEntregue||null, data_carregamento:d.dataCarreg||null, data_entrega:d.dataEntrega||null,
-      motorista:d.motorista||null, placa:d.placa||null, carreta1:d.carreta1||null, dolly:d.dolly||null, carreta2:d.carreta2||null,
-      km_inicial:kmIni, km_final:kmFim, km_rodado:(kmFim&&kmIni)?(kmFim-kmIni):null,
-      observacoes:d.obs||null, recebimento:d.recebimento||null, assinatura_motorista:d.assinMot||null
-    }).select('id').single();
-    if(ev) throw ev;
-    const viagemId=v.id;
-
-    // 2) monta a lista de cargas (principal + inserções), na mesma ordem das fotos
-    const cargas=[{
-      ordem:1, romaneio:d.nControle, nf:d.nf,
-      peso:parseFloat((d.qtdEntregue||'').replace('.','').replace(',','.'))||null, unidade:d.unEntregue,
-      produto:(d.produtos&&d.produtos[0])||null, origem:d.origem, destino:d.destino
-    }];
-    (d.insercoes||[]).forEach((x,i)=>cargas.push({
-      ordem:i+2, romaneio:x.romaneio, nf:x.nf,
-      peso:parseFloat((x.peso||'').replace('.','').replace(',','.'))||null, unidade:x.un,
-      produto:x.produto, origem:x.origem, destino:x.destino
-    }));
-
-    // 3) sobe as fotos (VÁRIAS por carga) no Storage; guarda os caminhos separados por ';'
-    const fotos=d.fotosCanhoto||[];
-    for(let i=0;i<cargas.length;i++){
-      let arr=fotos[i];
-      if(!Array.isArray(arr)) arr = arr ? [arr] : []; // compat: antes era 1 foto só
-      const paths=[];
-      for(let k=0;k<arr.length;k++){
-        const dataUrl=arr[k];
-        if(!dataUrl) continue;
-        try{
-          const blob=await (await fetch(dataUrl)).blob();
-          const path=viagemId+'/carga'+(i+1)+'_'+(k+1)+'_'+Date.now()+'.jpg';
-          const {error:eu}=await supa.storage.from('canhotos').upload(path, blob, {contentType:blob.type||'image/jpeg', upsert:true});
-          if(!eu) paths.push(path);
-        }catch(fe){ console.warn('falha foto carga '+(i+1)+'.'+(k+1), fe); }
-      }
-      if(paths.length) cargas[i].foto_canhoto_path=paths.join(';');
-    }
-
-    // 4) grava as cargas
-    const {error:ec}=await supa.from('cargas').insert(cargas.map(c=>({...c, viagem_id:viagemId})));
-    if(ec) throw ec;
-
-    return {ok:true, id:viagemId};
-  }catch(e){
-    console.warn('Erro ao enviar viagem ao banco:', e);
-    return {ok:false, motivo:(e&&e.message)||'erro'};
-  }
 }
 
 /* ---------- utils ---------- */
@@ -980,18 +925,15 @@ async function finalizarViagem(){
   if(fim<=ini){ toast('O Km final tem que ser maior que o inicial'); $('kmFim').classList.add('err'); $('kmFim').focus(); return; }
   if(!todasFotosTiradas()){ toast('Tire a foto do canhoto de cada carga'); return; }
   d.fotosCanhoto=fotosCanhoto.slice();
+  d.uuid = crypto.randomUUID(); // id definitivo da viagem no banco: impede envio repetido
+  d.programacaoId = (progSelecionada && progSelecionada.id) || null;
   d.id = 'v_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
 
   const fb=$('finalizar'); if(fb){ fb.classList.add('is-disabled'); fb.textContent='Salvando...'; }
 
   // SEMPRE guarda na fila offline primeiro (funciona sem internet, aguenta as fotos)
   try{
-    if(window.FilaOffline){
-      await window.FilaOffline.enfileirar(d);
-    } else {
-      // fallback raríssimo: tenta enviar direto
-      await enviarViagemSupabase(d);
-    }
+    await window.FilaOffline.enfileirar(d);
   }catch(e){
     if(fb){ fb.classList.remove('is-disabled'); fb.textContent='Finalizar viagem'; }
     toast('Não foi possível salvar. Tente de novo.');

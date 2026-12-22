@@ -44,54 +44,14 @@
     });
   }
 
-  async function removerPendente(id){
-    const db = await abrirDB();
-    return new Promise((res,rej)=>{
-      const tx = db.transaction(STORE,'readwrite');
-      tx.objectStore(STORE).delete(id);
-      tx.oncomplete = ()=>res();
-      tx.onerror = ()=>rej(tx.error);
-    });
-  }
-
   async function contarPendentes(){
     const p = await listarPendentes();
     return p.length;
   }
 
-  // há um Service Worker ativo para este app? (mesmo que ainda não controle a página)
-  async function temSWAtivo(){
-    if(!('serviceWorker' in navigator)) return false;
-    try{ const reg=await navigator.serviceWorker.getRegistration(); return !!(reg && reg.active); }
-    catch(_){ return false; }
-  }
-
-  let sincronizando = false;
-  /* Tenta enviar tudo que está na fila. Usa window.enviarViagemSupabase (do index).
-     IMPORTANTE: se houver Service Worker ativo, QUEM ENVIA é o SW (evita envio duplicado).
-     A aba só envia quando não há SW (navegador antigo/sem suporte). */
-  async function sincronizar(){
-    if(sincronizando) return;
-    if(!navigator.onLine) return;
-    sincronizando = true;
-    try{
-      if(await temSWAtivo()){ await pedirEnvioAoSW(); return; } // delega ao SW; a aba não envia
-      if(typeof window.enviarViagemSupabase !== 'function') return;
-      const pend = await listarPendentes();
-      for(const item of pend){
-        try{
-          const res = await window.enviarViagemSupabase(item.viagem);
-          if(res && res.ok){ await removerPendente(item.id); }
-          else { break; } // falhou (provável sem net) — tenta tudo de novo depois
-        }catch(e){ break; }
-      }
-    } finally {
-      sincronizando = false;
-      if(typeof window.atualizarBadgeFila === 'function'){
-        try{ window.atualizarBadgeFila(await contarPendentes()); }catch(_){}
-      }
-    }
-  }
+  /* Quem envia é sempre o Service Worker, para nunca haver dois envios da mesma viagem.
+     Aqui só se pede o envio; quando ele termina, avisa e o cabeçalho se atualiza. */
+  async function sincronizar(){ if(navigator.onLine) await pedirEnvioAoSW(); }
 
   async function pedirBackgroundSync(){
     try{
