@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Romaneio · Torre de Controle</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2a3a16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -30,7 +33,7 @@
   .login-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg, rgba(14,22,9,.55) 0%, rgba(14,22,9,.35) 45%, rgba(20,31,12,.78) 100%);pointer-events:none}
   .login-card{position:relative;z-index:2;background:rgba(22,33,14,.72);backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1);border:1px solid rgba(140,185,30,.22);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.55);padding:0;max-width:390px;width:100%;overflow:hidden}
   .login-head{padding:38px 34px 14px;border-bottom:1px solid rgba(140,185,30,.15);text-align:center}
-  .login-tree{width:58px;height:58px;margin:0 auto 14px;display:block;filter:drop-shadow(0 4px 10px rgba(140,185,30,.25))}
+  .login-tree{width:66px;height:66px;margin:0 auto 14px;display:block;border-radius:50%;background:#fff;object-fit:cover;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   .login-brand{font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1}
   .login-brand .b1{color:#7a8b3c}
   .login-brand .b2{color:var(--accent);margin-left:3px}
@@ -49,7 +52,7 @@
   /* topbar */
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
   .top-brand{display:flex;align-items:center;gap:13px}
-  .top-tree{width:34px;height:34px;flex-shrink:0}
+  .top-tree{width:38px;height:38px;flex-shrink:0;border-radius:50%;background:#fff;object-fit:cover;padding:2px}
   .wordmark{font-size:18px;font-weight:700;letter-spacing:-.4px;color:var(--accent)}
   .wordmark b{color:#8a9c4e;font-weight:800;margin-right:2px}
   .wordmark-div{width:1px;height:26px;background:var(--line2);margin:0 3px}
@@ -170,17 +173,7 @@
   <div class="bg-layer" id="bgB"></div>
   <div class="login-card">
     <div class="login-head">
-      <svg class="login-tree" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="lr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3d82a"/><stop offset=".5" stop-color="#9fc323"/><stop offset="1" stop-color="#7a9b1e"/></linearGradient>
-          <linearGradient id="lh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9d12e"/><stop offset="1" stop-color="#7f9a2a"/></linearGradient>
-        </defs>
-        <circle cx="60" cy="60" r="56" fill="url(#lr)"/><circle cx="60" cy="60" r="46" fill="#fff"/>
-        <path d="M26 80 Q60 66 94 80 Q60 90 26 80 Z" fill="url(#lh)"/>
-        <circle cx="60" cy="52" r="23" fill="#eaf3c2"/>
-        <circle cx="51" cy="46" r="15" fill="#b7d13a"/><circle cx="69" cy="48" r="14" fill="#8bb52b"/><circle cx="60" cy="38" r="13" fill="#a7c932"/>
-        <path d="M59 78 L59 52 M59 58 L52 50 M59 62 L66 54 M59 55 L54 49 M59 60 L64 55" stroke="#5c6b35" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      </svg>
+      <img class="login-tree" src="icon-512.png" alt="HBJ Biomassa" width="58" height="58">
       <div class="login-brand"><span class="b1">HBJ</span><span class="b2">Biomassa</span></div>
       <div class="login-tag">Romaneio · Torre de Controle</div>
       <h1>Acesso restrito ao administrador</h1>
@@ -198,17 +191,7 @@
 <div id="painel" style="display:none">
   <div class="top">
     <div class="top-brand">
-      <svg class="top-tree" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="hr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3d82a"/><stop offset=".5" stop-color="#9fc323"/><stop offset="1" stop-color="#7a9b1e"/></linearGradient>
-          <linearGradient id="hh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9d12e"/><stop offset="1" stop-color="#7f9a2a"/></linearGradient>
-        </defs>
-        <circle cx="60" cy="60" r="56" fill="url(#hr)"/><circle cx="60" cy="60" r="46" fill="#fff"/>
-        <path d="M26 80 Q60 66 94 80 Q60 90 26 80 Z" fill="url(#hh)"/>
-        <circle cx="60" cy="52" r="23" fill="#eaf3c2"/>
-        <circle cx="51" cy="46" r="15" fill="#b7d13a"/><circle cx="69" cy="48" r="14" fill="#8bb52b"/><circle cx="60" cy="38" r="13" fill="#a7c932"/>
-        <path d="M59 78 L59 52 M59 58 L52 50 M59 62 L66 54 M59 55 L54 49 M59 60 L64 55" stroke="#5c6b35" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      </svg>
+      <img class="top-tree" src="icon-192.png" alt="HBJ Biomassa" width="34" height="34">
       <span class="wordmark"><b>HBJ</b> Biomassa</span>
       <span class="wordmark-div"></span>
       <div>
