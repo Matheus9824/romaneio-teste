@@ -195,6 +195,15 @@
   .cad-mini:hover{background:var(--soft)}
   .cad-mini.del{color:var(--danger)}
 
+  .prog-escolha{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+  .prog-escolha b{display:block} .prog-escolha p{margin:4px 0 12px;font-size:14px;color:var(--muted)}
+  .prog-escolha div{display:flex;flex-wrap:wrap;gap:8px}
+  .prog-filtros{display:grid;grid-template-columns:minmax(160px,1fr) 150px 150px auto;gap:12px;align-items:end;margin-bottom:20px}
+  .prog-filtros .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .prog-dia{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 8px}
+  .prog-dia b{font-size:16px} .prog-dia span{color:var(--muted);font-size:14px;margin-left:8px}
+  @media(max-width:860px){ .prog-filtros{grid-template-columns:1fr 1fr} .prog-filtros .busca{grid-column:1/-1} }
+
   .viewer{position:fixed;inset:0;background:rgba(14,20,9,.94);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}
   .viewer.show{display:flex}
   .viewer img{max-width:100%;max-height:100%;border-radius:6px}
@@ -355,22 +364,30 @@
 <div class="modal-bg" id="progBg">
   <div class="modal">
     <div class="modal-top">
-      <h2>Programação do dia</h2>
+      <h2>Programação</h2>
       <button class="modal-x" id="progX" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body">
       <div class="cad-form">
         <div class="row">
-          <div class="fld"><label>Data da programação</label><input type="date" id="progData"></div>
+          <div class="fld"><label for="progData">Data da programação</label><input type="date" id="progData"></div>
           <div class="fld" style="flex:2">
-            <label>Importar planilha (.xlsx) do dia</label>
+            <label for="progArquivo">Importar planilha (.xlsx) do dia</label>
             <input type="file" id="progArquivo" accept=".xlsx,.xls">
           </div>
           <button class="btn btn-primary" id="progImportar">Importar</button>
         </div>
-        <p class="nota">Colunas da planilha: Placa Cavalo, Motorista, Tipo, Saída, Cliente, Unidade, Volume, Peso NF e Observação. Importar substitui a programação da data escolhida.</p>
+        <p class="nota">Colunas da planilha: Placa Cavalo, Motorista, Tipo, Saída, Cliente, Unidade, Volume, Peso NF e Observação.</p>
+        <div class="prog-escolha" id="progEscolha" style="display:none"></div>
       </div>
-      <div id="progLista"><div class="loading">Selecione uma data.</div></div>
+      <h3>Programações guardadas</h3>
+      <div class="prog-filtros">
+        <div class="f busca"><label for="pgBusca">Buscar</label><input id="pgBusca" placeholder="Placa, motorista, origem ou cliente"></div>
+        <div class="f"><label for="pgDe">De</label><input type="date" id="pgDe"></div>
+        <div class="f"><label for="pgAte">Até</label><input type="date" id="pgAte"></div>
+        <button class="btn btn-ghost" id="pgTodas">Ver todas</button>
+      </div>
+      <div id="progLista"></div>
     </div>
   </div>
 </div>
@@ -1065,11 +1082,18 @@ async function toggleCad(id, ativar){
 $('btnProgramacao').addEventListener('click',()=>{
   $('progBg').classList.add('show');
   if(!$('progData').value) $('progData').value=hojeLocal();
-  carregarProgLista();
+  fecharEscolha(); carregarProgLista();
 });
 $('progX').addEventListener('click',()=>$('progBg').classList.remove('show'));
 $('progBg').addEventListener('click',e=>{ if(e.target===$('progBg')) $('progBg').classList.remove('show'); });
-$('progData').addEventListener('change',carregarProgLista);
+$('progData').addEventListener('change',fecharEscolha);
+$('progArquivo').addEventListener('change',fecharEscolha);
+function fecharEscolha(){ $('progEscolha').style.display='none'; $('progEscolha').innerHTML=''; }
+// abre mostrando os últimos 7 dias e o que já estiver programado para a frente
+(()=>{ const d=new Date(); d.setDate(d.getDate()-7); $('pgDe').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
+['pgDe','pgAte'].forEach(id=>$(id).addEventListener('change',carregarProgLista));
+$('pgBusca').addEventListener('input',renderProgLista);
+$('pgTodas').addEventListener('click',()=>{ ['pgBusca','pgDe','pgAte'].forEach(id=>$(id).value=''); carregarProgLista(); });
 
 // pega um valor da linha tentando vários nomes de coluna (tolerante a acentos/caixa)
 function col(row, nomes){
@@ -1113,41 +1137,86 @@ $('progImportar').addEventListener('click',async ()=>{
       };
     }).filter(Boolean);
     if(!regs.length){ avisar('Nenhuma linha válida (precisa ter Placa Cavalo).'); return; }
-    // substitui a programação daquela data
-    // (grava a nova primeiro: se falhar, a anterior continua valendo)
-    const {data:antigas,error:e1}=await supa.from('programacao').select('id').eq('data_programacao',data);
-    if(e1) throw e1;
-    const {error}=await supa.from('programacao').insert(regs);
+    const {data:antigas,error}=await supa.from('programacao').select('*').eq('data_programacao',data);
     if(error) throw error;
-    for(const l of lotes((antigas||[]).map(a=>a.id))){
-      const {error:e2}=await supa.from('programacao').delete().in('id',l);
-      if(e2) throw e2;
-    }
-    avisar(plural(regs.length,'viagem programada','viagens programadas')+' para '+data.split('-').reverse().join('/')+'.');
-    $('progArquivo').value='';
-    carregarProgLista();
+    if(!antigas.length){ await gravarProg(regs,data,[]); return; }
+    // já existe programação nesse dia: pergunta antes
+    $('progEscolha').innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(antigas.length,'viagem','viagens')+'.</b>'+
+      '<p>Acrescentar mantém as que já estão e inclui só as linhas novas. Substituir troca todas pelas da planilha.</p>'+
+      '<div><button class="btn btn-primary" id="peMais">Acrescentar</button><button class="btn btn-ghost" id="peTroca">Substituir</button><button class="btn btn-ghost" id="peNao">Cancelar</button></div>';
+    $('progEscolha').style.display='';
+    $('peNao').addEventListener('click',fecharEscolha);
+    $('peTroca').addEventListener('click',()=>gravarProg(regs,data,antigas));
+    $('peMais').addEventListener('click',()=>gravarProg(soNovas(regs,antigas),data,[]));
   }catch(e){ avisar('Erro ao importar: '+(e.message||e)); }
 });
 
+// tira da planilha as linhas idênticas às já gravadas (conta repetições: 2 viagens iguais no dia são 2 viagens)
+function soNovas(regs,antigas){
+  const chave=r=>['placa','motorista','tipo','origem','cliente','unidade','volume','peso_nf','observacao'].map(k=>String(r[k]||'').trim().toUpperCase()).join('|');
+  const tem={}; antigas.forEach(r=>{ const k=chave(r); tem[k]=(tem[k]||0)+1; });
+  return regs.filter(r=>{ const k=chave(r); if(tem[k]){ tem[k]--; return false; } return true; });
+}
+async function gravarProg(regs,data,apagar){
+  if(!regs.length){ fecharEscolha(); avisar('Nada a acrescentar: todas as linhas da planilha já estão gravadas.'); return; }
+  $('progEscolha').querySelectorAll('button').forEach(b=>b.disabled=true); $('progImportar').disabled=true;
+  try{
+    // grava a nova primeiro: se falhar, a anterior continua valendo
+    const {error}=await supa.from('programacao').insert(regs);
+    if(error) throw error;
+    for(const l of lotes(apagar.map(a=>a.id))){
+      const {error:e2}=await supa.from('programacao').delete().in('id',l);
+      if(e2) throw e2;
+    }
+    avisar(plural(regs.length,'viagem programada','viagens programadas')+' para '+dataBR(data)+'.');
+    $('progArquivo').value='';
+    // garante que o dia importado apareça na lista
+    $('pgBusca').value='';
+    if($('pgDe').value && $('pgDe').value>data) $('pgDe').value=data;
+    if($('pgAte').value && $('pgAte').value<data) $('pgAte').value=data;
+    carregarProgLista(); carregarPx();
+  }catch(e){ avisar('Erro ao importar: '+(e.message||e)); }
+  finally{ fecharEscolha(); $('progImportar').disabled=false; }
+}
+
+let pgRegs=[], pgVez=0;
 async function carregarProgLista(){
   if(!supa){ $('progLista').innerHTML='<div class="vazio">Sem conexão.</div>'; return; }
-  const data=$('progData').value;
-  if(!data){ $('progLista').innerHTML='<div class="vazio">Escolha a data.</div>'; return; }
+  const vez=++pgVez, de=$('pgDe').value, ate=$('pgAte').value;
   $('progLista').innerHTML='<div class="loading">Carregando</div>';
   try{
-    const {data:regs,error}=await supa.from('programacao').select('*').eq('data_programacao',data).order('placa',{ascending:true});
-    if(error) throw error;
-    if(!regs || !regs.length){ $('progLista').innerHTML='<div class="vazio">Nenhuma viagem programada para esta data. Importe a planilha acima.</div>'; return; }
-    let h='<p class="nota" style="margin:0 0 10px">'+plural(regs.length,'viagem programada','viagens programadas')+'</p>';
-    h+='<div class="tab"><table><thead><tr><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th></tr></thead><tbody>';
-    regs.forEach(r=>{
-      h+='<tr><td data-l="Placa"><b>'+esc(r.placa)+'</b></td><td data-l="Motorista">'+esc(r.motorista||'-')+'</td>'+
-         '<td class="rota-cell">'+rotaHtml(r.origem,r.destino||r.cliente)+'</td>'+
-         '<td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td></tr>';
-    });
-    h+='</tbody></table></div>';
-    $('progLista').innerHTML=h;
-  }catch(e){ $('progLista').innerHTML='<div class="vazio">Erro: '+esc(e.message||e)+'</div>'; }
+    let regs=[];
+    for(let i=0;;i+=1000){ // o banco devolve no máximo 1000 por vez
+      let q=supa.from('programacao').select('*').order('data_programacao',{ascending:false}).order('placa',{ascending:true}).order('id').range(i,i+999);
+      if(de) q=q.gte('data_programacao',de);
+      if(ate) q=q.lte('data_programacao',ate);
+      const {data,error}=await q;
+      if(error) throw error;
+      if(vez!==pgVez) return; // o filtro mudou enquanto carregava
+      regs=regs.concat(data); if(data.length<1000) break;
+    }
+    pgRegs=regs; renderProgLista();
+  }catch(e){ if(vez===pgVez) $('progLista').innerHTML='<div class="vazio">Erro: '+esc(e.message||e)+'</div>'; }
+}
+function renderProgLista(){
+  const q=normTxt($('pgBusca').value).trim(), dias=new Map();
+  pgRegs.filter(r=>!q || normTxt([r.placa,r.motorista,r.origem,r.cliente,r.unidade,r.destino].join(' ')).includes(q) || (normPlaca(q) && normPlaca(r.placa).includes(normPlaca(q))))
+    .forEach(r=>{ const d=String(r.data_programacao).slice(0,10); if(!dias.has(d)) dias.set(d,[]); dias.get(d).push(r); });
+  if(!dias.size){ $('progLista').innerHTML='<div class="vazio">Nenhuma programação com estes filtros. Mude o período ou clique em Ver todas.</div>'; return; }
+  let h='';
+  dias.forEach((rs,d)=>{
+    const sem=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
+    h+='<div class="prog-dia"><div><b>'+dataBR(d)+'</b><span>'+sem+', '+plural(rs.length,'viagem','viagens')+'</span></div><button class="cad-mini" data-dia="'+d+'">Ver realizado</button></div>'+
+      '<div class="tab"><table><thead><tr><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th></tr></thead><tbody>'+
+      rs.map(r=>'<tr><td data-l="Placa" class="nw"><b>'+esc(r.placa)+'</b></td><td data-l="Motorista">'+esc(r.motorista||'-')+'</td>'+
+        '<td class="rota-cell">'+rotaHtml(r.origem,r.destino||r.cliente)+'</td><td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td></tr>').join('')+
+      '</tbody></table></div>';
+  });
+  $('progLista').innerHTML=h;
+  $('progLista').querySelectorAll('[data-dia]').forEach(b=>b.addEventListener('click',()=>{
+    $('progBg').classList.remove('show'); $('pxData').value=b.dataset.dia; pxRegs=[];
+    document.querySelector('.aba[data-v="prog"]').click();
+  }));
 }
 </script>
 </body>
