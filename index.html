@@ -412,6 +412,7 @@ async function carregarProgramacao(){
       // salva a cópia no aparelho pra abrir offline depois
       try{ localStorage.setItem('rom_prog', JSON.stringify({ data:hoje, linhas:data })); }catch(_){}
     }
+    reaplicarProgramacao();
   }catch(e){
     console.warn('programação online falhou, usando cópia local', e);
     // mantém a cópia local que já foi carregada acima
@@ -428,15 +429,37 @@ function aplicarProgramacao(placa){
   // trocou a placa: descarta o que veio da programação anterior (mantém o que foi digitado)
   Object.keys(autoProg).forEach(id=>{ if($(id).value===autoProg[id]) $(id).value=''; });
   autoProg={}; progSelecionada=null; $('progAviso').innerHTML='';
+  mostrarProgramacao(alvo);
+  carregarProgramacao(); // confere se acabaram de programar algo para esta placa
+}
+function mostrarProgramacao(alvo){
   const achados=programacaoHoje.filter(r=>normPlaca(r.placa)===alvo);
   if(achados.length===0){ return; } // nada programado: motorista preenche na mão
   if(achados.length===1){ preencherDaProgramacao(achados[0]); return; }
   escolherProgramacao(achados);
 }
+// chegou programação nova com a tela já aberta: completa ou corrige, sem mexer no que o motorista digitou
+function reaplicarProgramacao(){
+  if(!$('placa') || !placaAplicada || passo===3 || normPlaca($('placa').value)!==placaAplicada || $('progOverlay').classList.contains('show')) return;
+  if(!progSelecionada){ if(passo===1) mostrarProgramacao(placaAplicada); return; }
+  const nova=programacaoHoje.find(r=>r.id===progSelecionada.id);
+  if(!nova || JSON.stringify(nova)===JSON.stringify(progSelecionada)) return;
+  Object.keys(autoProg).forEach(id=>{ if($(id).value===autoProg[id]) $(id).value=''; });
+  autoProg={};
+  const digitado=$('motorista').value;
+  preencherDaProgramacao(nova);
+  if(digitado){ $('motorista').value=digitado; delete autoProg.motorista; }
+  if(passo===2) preencherCarga();
+}
+// nota, origem e destino da programação entram na tela da carga (o motorista pode corrigir)
+function preencherCarga(){
+  const p=progSelecionada; if(!p) return;
+  [['nf',p.nf],['origem',p.origem],['destino',destinoProg(p)]].forEach(([id,x])=>{ if(x && !$(id).value) $(id).value=autoProg[id]=x; });
+}
 function preencherDaProgramacao(r){
   if(r.motorista){ $('motorista').value=r.motorista; autoProg.motorista=r.motorista; }
   progSelecionada = r; // origem/destino entram na tela 2
-  $('progAviso').innerHTML='<p>Viagem programada para esta placa</p>'+rotaHtml(r.origem,destinoProg(r));
+  $('progAviso').innerHTML='<p>Viagem programada para esta placa</p>'+rotaHtml(r.origem,destinoProg(r))+(r.nf?'<p style="margin:12px 0 0">Nota <b>'+esc(r.nf)+'</b></p>':'');
 }
 let progSelecionada = null;
 function escolherProgramacao(lista){
@@ -445,7 +468,7 @@ function escolherProgramacao(lista){
   lista.forEach((r)=>{
     const b=document.createElement('button');
     b.type='button'; b.className='prog-op';
-    const extras=[r.motorista,r.tipo].filter(Boolean).map(esc).join(', ');
+    const extras=[r.nf&&'Nota '+r.nf,r.motorista,r.tipo].filter(Boolean).map(esc).join(', ');
     b.innerHTML=rotaHtml(r.origem,destinoProg(r))+(extras?'<div class="extra">'+extras+'</div>':'');
     b.addEventListener('click',()=>{ preencherDaProgramacao(r); ov.classList.remove('show'); });
     box.appendChild(b);
@@ -755,11 +778,7 @@ function coletarIns(){
 function irPara(n){
   passo=n;
   // ao entrar na Tela 2, se houver programação da placa, pré-preenche origem/destino (editável)
-  if(n===2 && progSelecionada){
-    if(progSelecionada.origem && !$('origem').value) $('origem').value=autoProg.origem=progSelecionada.origem;
-    const dest = destinoProg(progSelecionada);
-    if(dest && !$('destino').value) $('destino').value=autoProg.destino=dest;
-  }
+  if(n===2) preencherCarga();
   if(n===3) sincronizarParaRevisao(); // sempre reflete as cargas atuais (fotos, tickets, resumo)
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   ['scPlacas','scCarga','scRevisao'][n-1] && $(['scPlacas','scCarga','scRevisao'][n-1]).classList.add('active');
@@ -989,6 +1008,7 @@ atualizarBadgeFila(0);
 ['load','online','offline'].forEach(ev=>window.addEventListener(ev,atualizarRede));
 // voltou o sinal ou o app para a frente: busca a programação mais nova
 window.addEventListener('online',()=>carregarProgramacao());
+setInterval(()=>{ if(!document.hidden && navigator.onLine) carregarProgramacao(); },60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) carregarProgramacao(); });
 
 /* fecha o teclado ao tocar fora de um campo (iOS não faz isso sozinho) */
