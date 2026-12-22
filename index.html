@@ -124,6 +124,7 @@
   .doc{padding:16px 0;border-top:1px solid var(--line2)}
   .foto-carga+.doc{border-top:none}
   .doc:last-child{padding-bottom:0}
+  .foto-cap b{font-weight:600} .foto-cap .req{color:var(--err);font-style:normal}
   .foto-cap span.ok{color:var(--accent);font-weight:600}
   .foto-cap span.falta{color:var(--warn);font-weight:600}
   .foto-cap{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;margin-bottom:12px}
@@ -361,7 +362,7 @@
     <div class="card">
       <h2 class="section-title">Documentos da entrega</h2>
       <div class="pad">
-        <div class="big-note">Para finalizar, fotografe os três documentos de cada carga: <b>romaneio</b>, <b>ticket de pesagem</b> e <b>canhoto da nota assinado</b>. Confira se a foto está legível.</div>
+        <div class="big-note">Para finalizar, fotografe o <b>romaneio</b> e o <b>ticket de pesagem</b> de cada carga. Confira se a foto está legível.<br><br>O <b>canhoto da nota</b> precisa estar assinado por quem recebeu. Não é preciso fotografar.</div>
         <div id="fotosGroups"></div>
       </div>
     </div>
@@ -684,10 +685,10 @@ function calcKm(){
 $('kmIni').addEventListener('input',calcKm);
 $('kmFim').addEventListener('input',calcKm);
 
-/* fotos dos documentos: romaneio, ticket de pesagem e canhoto, obrigatórios em cada carga */
-const DOCS=[['romaneio','Romaneio','romaneio'],['ticket','Ticket de pesagem','ticket de pesagem'],['canhoto','Canhoto da nota assinado','canhoto da nota']];
+/* fotos dos documentos: romaneio e ticket de pesagem, obrigatórios em cada carga */
+const DOCS=[['romaneio','Romaneio','romaneio'],['ticket','Ticket de pesagem','ticket de pesagem']];
 const MAX_FOTOS=3; // por documento
-let fotosDocs=[]; // fotosDocs[i] = {romaneio:[...], ticket:[...], canhoto:[...]} da carga i
+let fotosDocs=[]; // fotosDocs[i] = {romaneio:[...], ticket:[...]} da carga i
 // reduz a foto para uns 2000px: continua legível e sobe bem mais rápido no sinal fraco
 function prepararFoto(file){
   const original=()=>new Promise((ok,erro)=>{ const l=new FileReader(); l.onload=()=>ok(l.result); l.onerror=()=>erro(l.error); l.readAsDataURL(file); });
@@ -710,14 +711,14 @@ function prepararFoto(file){
 function montarFotos(cargas){
   // mantém fotos já tiradas das cargas que ainda existem
   fotosDocs.length=cargas.length;
-  for(let i=0;i<cargas.length;i++) if(!fotosDocs[i]) fotosDocs[i]={romaneio:[],ticket:[],canhoto:[]};
+  for(let i=0;i<cargas.length;i++) if(!fotosDocs[i]) fotosDocs[i]={romaneio:[],ticket:[]};
   const wrap=$('fotosGroups'); wrap.innerHTML='';
   cargas.forEach((c,i)=>{
     const g=document.createElement('div'); g.className='foto-group';
     g.innerHTML='<div class="foto-carga">'+esc(c.rot)+'</div>';
     DOCS.forEach(([tipo,nome,curto])=>{
       const fotos=fotosDocs[i][tipo], d=document.createElement('div'); d.className='doc'; d.dataset.doc=i+'_'+tipo;
-      d.innerHTML='<div class="foto-cap">'+nome+'<span></span></div><div class="foto-lista"></div>'+
+      d.innerHTML='<div class="foto-cap"><b>'+nome+' <i class="req">*</i></b><span></span></div><div class="foto-lista"></div>'+
         '<input type="file" class="foto-in" data-tipo="'+tipo+'" accept="image/*" capture="environment" style="display:none">'+
         '<button type="button" class="foto-btn"></button>';
       g.appendChild(d);
@@ -915,7 +916,7 @@ function sincronizarParaRevisao(){
   }
   const cargas=[{rot:rot($('nControle').value,$('nf').value,'Carreta 1')}];
   ins.forEach((x,i)=>cargas.push({rot:rot(x.romaneio,x.nf,'Carreta '+(i+2))}));
-  montarFotos(cargas); // romaneio, ticket e canhoto de cada carga
+  montarFotos(cargas); // romaneio e ticket de cada carga
 
   // card "Cargas da viagem": carga principal + cada inserção
   const prin={
