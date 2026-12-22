@@ -512,6 +512,7 @@ function usarCadastros(n){
   const troca=(lista,itens)=>{ if(itens && itens.length) lista.splice(0,lista.length,...itens); };
   troca(D.origens,n.origens); troca(D.destinos,n.destinos); troca(D.motoristas,n.motoristas);
   troca(placaItems,n.placas); troca(carretaItems,n.carretas);
+  if(n.dollys) dollyItems.splice(0,dollyItems.length,...n.dollys); // pode ficar vazia
   if(n.produtos && n.produtos.length){
     troca(D.produtos,n.produtos.map(p=>p.nome));
     montarProdutos();
@@ -539,6 +540,7 @@ async function carregarCadastros(){
     if(mot.data && mot.data.length) novo.motoristas=mot.data.map(m=>({nome:m.nome,placa:m.placa||''}));
     if(vei.data && vei.data.length){
       novo.placas=vei.data.filter(v=>v.tipo==='cavalo').map(v=>({placa:v.placa}));
+      novo.dollys=vei.data.filter(v=>v.tipo==='dolly').map(v=>({placa:v.placa}));
       novo.carretas=vei.data.filter(v=>v.tipo==='carreta').map(v=>({placa:v.placa,prop:v.proprietario||''}));
     }
     usarCadastros(novo);
@@ -610,6 +612,7 @@ function autocomplete(inputId, items, getLabel, getSub, onPick){
   });
 }
 const placaItems=D.placas.map(p=>({placa:p}));
+const dollyItems=[];
 const carretaItems=(D.carretas||[]).map(c=>({placa:c.placa, prop:c.prop||''}));
 
 /* Tela 1 — subtítulo fixo indicando o tipo (Cavalo / Carreta) */
@@ -623,7 +626,7 @@ $('placa').addEventListener('blur',()=>{ if($('placa').value.trim()) aplicarProg
 /* Carreta 1 e 2 usam a lista própria de placas de carreta */
 autocomplete('carreta1', carretaItems, it=>it.placa, ()=>'Carreta');
 autocomplete('carreta2', carretaItems, it=>it.placa, ()=>'Carreta');
-autocomplete('dolly', placaItems, it=>it.placa, ()=>'');
+autocomplete('dolly', dollyItems, it=>it.placa, ()=>'Dolly'); // só os cadastrados como dolly; sem nenhum, não sugere nada
 autocomplete('motorista', D.motoristas, it=>it.nome, it=>it.placa?('Placa '+it.placa):'', it=>{if(it.placa && !$('placa').value)$('placa').value=it.placa;});
 
 /* Tela 2 */
@@ -631,6 +634,11 @@ autocomplete('origem', D.origens, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '
 autocomplete('destino', D.destinos, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
 const selProd=$('produtoPrinc');
 selProd.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
+// trocou o produto da primeira carga: as outras carretas acompanham, menos as escolhidas à mão
+$('produtoPrinc').addEventListener('change',()=>{
+  document.querySelectorAll('.i-prod').forEach(x=>{ if(!x.dataset.manual) x.value=$('produtoPrinc').value; });
+});
+
 /* Tela 3 */
 autocomplete('r_origem', D.origens, it=>it.label, it=>it.cidade);
 autocomplete('r_destino', D.destinos, it=>it.label, it=>it.cidade);
@@ -775,7 +783,10 @@ function addInsercao(){
   $('insLista').appendChild(div);
   // produto da inserção + unidade automática
   const prodSel=div.querySelector('.i-prod');
-  prodSel.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
+  prodSel.innerHTML=$('produtoPrinc').innerHTML;
+  // já vem com o produto da primeira carga; se o motorista trocar aqui, vale o dele
+  prodSel.value=$('produtoPrinc').value;
+  prodSel.addEventListener('change',()=>{ prodSel.dataset.manual='1'; });
   ligarMascaraPeso(div.querySelector('.i-peso')); // peso da inserção com vírgula automática
   // autocomplete nos campos internos
   const oIn=div.querySelector('.i-origem'), dIn=div.querySelector('.i-destino');
