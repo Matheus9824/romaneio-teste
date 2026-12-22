@@ -59,9 +59,11 @@
     return p.length;
   }
 
-  // há um Service Worker ativo controlando esta página?
-  function temSWAtivo(){
-    return ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
+  // há um Service Worker ativo para este app? (mesmo que ainda não controle a página)
+  async function temSWAtivo(){
+    if(!('serviceWorker' in navigator)) return false;
+    try{ const reg=await navigator.serviceWorker.getRegistration(); return !!(reg && reg.active); }
+    catch(_){ return false; }
   }
 
   let sincronizando = false;
@@ -71,10 +73,10 @@
   async function sincronizar(){
     if(sincronizando) return;
     if(!navigator.onLine) return;
-    if(temSWAtivo()){ pedirEnvioAoSW(); return; } // delega ao SW; a aba não envia
-    if(typeof window.enviarViagemSupabase !== 'function') return;
     sincronizando = true;
     try{
+      if(await temSWAtivo()){ await pedirEnvioAoSW(); return; } // delega ao SW; a aba não envia
+      if(typeof window.enviarViagemSupabase !== 'function') return;
       const pend = await listarPendentes();
       for(const item of pend){
         try{
@@ -91,26 +93,24 @@
     }
   }
 
+  async function pedirBackgroundSync(){
+    try{
+      if(!('serviceWorker' in navigator) || !('SyncManager' in window)) return;
+      const reg = await navigator.serviceWorker.ready;
+      await reg.sync.register('sync-romaneios');
+      if('periodicSync' in reg){
+        const st = await navigator.permissions.query({name:'periodic-background-sync'});
+        if(st.state==='granted') await reg.periodicSync.register('sync-romaneios-periodico', { minInterval: 15*60*1000 });
+      }
+    }catch(_){}
+  }
+
   /* API pública */
   window.FilaOffline = {
     enfileirar: async function(viagem){
       const id = await addPendente(viagem);
-      // pede background sync (Android/Chrome envia mesmo com app fechado)
-      try{
-        if('serviceWorker' in navigator && 'SyncManager' in window){
-          const reg = await navigator.serviceWorker.ready;
-          await reg.sync.register('sync-romaneios');
-          // periodic sync: o navegador acorda o app sozinho pra esvaziar a fila
-          try{
-            if('periodicSync' in reg){
-              const st = await navigator.permissions.query({name:'periodic-background-sync'});
-              if(st.state==='granted'){
-                await reg.periodicSync.register('sync-romaneios-periodico', { minInterval: 15*60*1000 });
-              }
-            }
-          }catch(_){}
-        }
-      }catch(_){}
+      // não espera: se o SW não estiver pronto, a viagem já está salva e a tela segue
+      pedirBackgroundSync();
       // tenta já: sincronizar() decide sozinho (SW em background, ou a aba se não houver SW)
       sincronizar();
       if(typeof window.atualizarBadgeFila === 'function'){
@@ -119,7 +119,8 @@
       return id;
     },
     sincronizar: sincronizar,
-    contar: contarPendentes
+    contar: contarPendentes,
+    pendente: async id => (await listarPendentes()).some(i=>i.id===id)
   };
 
   // gatilhos automáticos de reenvio (sincronizar decide: SW ou aba)
