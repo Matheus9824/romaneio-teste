@@ -92,6 +92,15 @@
         if('serviceWorker' in navigator && 'SyncManager' in window){
           const reg = await navigator.serviceWorker.ready;
           await reg.sync.register('sync-romaneios');
+          // periodic sync: o navegador acorda o app sozinho pra esvaziar a fila
+          try{
+            if('periodicSync' in reg){
+              const st = await navigator.permissions.query({name:'periodic-background-sync'});
+              if(st.state==='granted'){
+                await reg.periodicSync.register('sync-romaneios-periodico', { minInterval: 15*60*1000 });
+              }
+            }
+          }catch(_){}
         }
       }catch(_){}
       // tenta já, se tiver net
