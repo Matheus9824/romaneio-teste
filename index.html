@@ -57,6 +57,8 @@
   input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.16)}
   input[type=date]{text-align:left;-webkit-appearance:none;appearance:none;display:block}
   input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+  input.travado{background:#e9ece5;border-color:var(--line2);color:#4d5644;font-weight:600}
+  input.travado:focus{border-color:var(--line2);box-shadow:none}
   input.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(180,35,24,.14)}
   .row2{display:grid;grid-template-columns:1fr 84px;gap:8px}
   .hint{font-size:13px;color:var(--muted)}
@@ -265,7 +267,7 @@
           </div>
           <div class="field">
             <label>Nº da Nota (NF-e) <span class="req">*</span></label>
-            <input id="nf" inputmode="numeric" placeholder="Número da nota">
+            <input id="nf" inputmode="numeric" placeholder="Número da nota"><div class="hint nota-prog" style="display:none">Nota da programação. Se estiver errada, avise o programador.</div>
           </div>
           <div class="field full ac">
             <label>Origem</label>
@@ -320,7 +322,7 @@
       <div class="pad">
         <div class="grid">
           <div class="field"><label>Nº Controle</label><input id="r_nControle" inputmode="numeric"></div>
-          <div class="field"><label>Nº NF-e</label><input id="r_nf" inputmode="numeric"></div>
+          <div class="field"><label>Nº NF-e</label><input id="r_nf" inputmode="numeric"><div class="hint nota-prog" style="display:none">Nota da programação. Se estiver errada, avise o programador.</div></div>
           <div class="field full ac"><label>Origem</label><input id="r_origem" autocomplete="off"></div>
           <div class="field"><label>Data carregamento</label><input id="r_dataCarreg" type="date"></div>
           <div class="field full ac"><label>Cliente / Destino</label><input id="r_destino" autocomplete="off"></div>
@@ -460,7 +462,7 @@ function aplicarProgramacao(placa){
   placaAplicada=alvo;
   // trocou a placa: descarta o que veio da programação anterior (mantém o que foi digitado)
   Object.keys(autoProg).forEach(id=>{ if($(id).value===autoProg[id]) $(id).value=''; });
-  autoProg={}; progSelecionada=null; $('progAviso').innerHTML='';
+  autoProg={}; progSelecionada=null; $('progAviso').innerHTML=''; travarNota();
   mostrarProgramacao(alvo);
   carregarProgramacao(); // confere se acabaram de programar algo para esta placa
 }
@@ -481,13 +483,22 @@ function reaplicarProgramacao(){
   const digitado=$('motorista').value;
   preencherDaProgramacao(nova);
   if(digitado){ $('motorista').value=digitado; delete autoProg.motorista; }
+  travarNota();
   if(passo===2) preencherCarga();
+}
+// nota que veio da programação fica travada; sem nota programada, o motorista digita
+function travarNota(){
+  const trava=!!autoProg.nf && $('nf').value===autoProg.nf;
+  ['nf','r_nf'].forEach(id=>{
+    $(id).readOnly=trava; $(id).classList.toggle('travado',trava);
+    $(id).parentElement.querySelector('.nota-prog').style.display=trava?'':'none';
+  });
 }
 // nota, origem e destino da programação entram na tela da carga (o motorista pode corrigir)
 function preencherCarga(){
   const p=progSelecionada; if(!p) return;
   [['nf',p.nf],['origem',p.origem],['destino',destinoProg(p)]].forEach(([id,x])=>{ if(x && !$(id).value) $(id).value=autoProg[id]=x; });
-  acompanharPrimeira();
+  travarNota(); acompanharPrimeira();
 }
 function preencherDaProgramacao(r){
   if(r.motorista){ $('motorista').value=r.motorista; autoProg.motorista=r.motorista; }
