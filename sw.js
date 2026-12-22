@@ -4,7 +4,7 @@
    - ENVIA a fila direto ao Supabase de dentro do próprio SW,
      sem precisar reabrir o app (Background Sync + Periodic Sync).
    ============================================================ */
-const CACHE = 'romaneio-hbj-v2';
+const CACHE = 'romaneio-hbj-v3';
 const ARQUIVOS = [
   './','./index.html','./dados.js','./config.js','./sync.js','./manifest.json'
 ];
@@ -66,6 +66,29 @@ function remover(id){
     tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);
   }));
 }
+// marca um item como "enviando" de forma atômica; retorna false se já estava marcado
+function reservar(id){
+  return abrirDB().then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,'readwrite'); const st=tx.objectStore(STORE);
+    const g=st.get(id);
+    g.onsuccess=()=>{
+      const it=g.result;
+      if(!it){ res(false); return; }               // já removido por outro envio
+      if(it.enviando){ res(false); return; }        // já está sendo enviado
+      it.enviando=true; st.put(it);
+    };
+    tx.oncomplete=()=>res(true); tx.onerror=()=>rej(tx.error);
+  }));
+}
+// desmarca (libera pra tentar de novo se o envio falhou)
+function liberar(id){
+  return abrirDB().then(db=>new Promise((res)=>{
+    const tx=db.transaction(STORE,'readwrite'); const st=tx.objectStore(STORE);
+    const g=st.get(id);
+    g.onsuccess=()=>{ const it=g.result; if(it){ it.enviando=false; st.put(it); } };
+    tx.oncomplete=()=>res(); tx.onerror=()=>res();
+  }));
+}
 
 /* ---------- envio direto ao Supabase (REST) ---------- */
 const H = { 'apikey':SUPA_KEY, 'Authorization':'Bearer '+SUPA_KEY, 'Content-Type':'application/json' };
@@ -124,8 +147,10 @@ async function enviarFilaNoSW(){
   try{
     const pend=await lerTudo();
     for(const item of pend){
+      const ok = await reservar(item.id);      // trava o item (evita envio duplicado)
+      if(!ok) continue;                        // outro envio já pegou esse
       try{ await enviarUma(item.viagem); await remover(item.id); }
-      catch(e){ break; } // provável sem net — tenta tudo de novo na próxima
+      catch(e){ await liberar(item.id); break; } // falhou (provável sem net) — libera e para
     }
     // avisa as abas abertas (pra atualizar o badge, se houver)
     const cs=await self.clients.matchAll({type:'window', includeUncontrolled:true});
