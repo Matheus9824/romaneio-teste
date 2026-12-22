@@ -4,7 +4,7 @@
    - ENVIA a fila direto ao Supabase de dentro do próprio SW,
      sem precisar reabrir o app (Background Sync + Periodic Sync).
    ============================================================ */
-const CACHE = 'romaneio-hbj-v5';
+const CACHE = 'romaneio-hbj-v6';
 const ARQUIVOS = [
   './','./index.html','./dados.js','./config.js','./sync.js','./manifest.json','./icon-192.png','./icon-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js'
@@ -150,7 +150,8 @@ async function enviarUma(item){
       const chave=i+'_'+k;
       if(!prog.fotos[chave]){
         const blob=await dataUrlParaBlob(arr[k]);
-        const path=viagemId+'/carga'+(i+1)+'_'+(k+1)+'_'+Date.now()+'.jpg';
+        const tipo=((d.fotosTipo||[])[i]||[])[k]; // romaneio, ticket ou canhoto: vai no nome do arquivo
+        const path=viagemId+'/carga'+(i+1)+(tipo?'_'+tipo:'')+'_'+(k+1)+'_'+Date.now()+'.jpg';
         const up=await fetch(SUPA_URL+'/storage/v1/object/canhotos/'+path, {method:'POST', headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':blob.type||'image/jpeg'}, body:blob});
         if(!up.ok) throw erroHttp('foto',up); // não descarta foto: tenta de novo depois
         prog.fotos[chave]=path;
