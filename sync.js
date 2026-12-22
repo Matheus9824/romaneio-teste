@@ -1,0 +1,121 @@
+/* ============================================================
+   sync.js — fila offline + sincronização automática
+   - Guarda cada viagem finalizada no IndexedDB (aguenta as fotos).
+   - Tenta enviar na hora; o que falhar fica na fila.
+   - Reenvia sozinho ao voltar a internet (online, visibilitychange)
+     e pede Background Sync ao Service Worker (Android envia com app fechado).
+   ============================================================ */
+(function(){
+  const DB_NOME = 'romaneio_fila';
+  const STORE = 'pendentes';
+
+  function abrirDB(){
+    return new Promise((res,rej)=>{
+      const req = indexedDB.open(DB_NOME, 1);
+      req.onupgradeneeded = ()=>{
+        const db = req.result;
+        if(!db.objectStoreNames.contains(STORE)){
+          db.createObjectStore(STORE, { keyPath:'id' });
+        }
+      };
+      req.onsuccess = ()=>res(req.result);
+      req.onerror = ()=>rej(req.error);
+    });
+  }
+
+  async function addPendente(viagem){
+    const db = await abrirDB();
+    return new Promise((res,rej)=>{
+      const tx = db.transaction(STORE,'readwrite');
+      const item = { id: viagem.id || ('v_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)), viagem, criado_em: Date.now() };
+      tx.objectStore(STORE).put(item);
+      tx.oncomplete = ()=>res(item.id);
+      tx.onerror = ()=>rej(tx.error);
+    });
+  }
+
+  async function listarPendentes(){
+    const db = await abrirDB();
+    return new Promise((res,rej)=>{
+      const tx = db.transaction(STORE,'readonly');
+      const req = tx.objectStore(STORE).getAll();
+      req.onsuccess = ()=>res(req.result||[]);
+      req.onerror = ()=>rej(req.error);
+    });
+  }
+
+  async function removerPendente(id){
+    const db = await abrirDB();
+    return new Promise((res,rej)=>{
+      const tx = db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).delete(id);
+      tx.oncomplete = ()=>res();
+      tx.onerror = ()=>rej(tx.error);
+    });
+  }
+
+  async function contarPendentes(){
+    const p = await listarPendentes();
+    return p.length;
+  }
+
+  let sincronizando = false;
+  /* Tenta enviar tudo que está na fila. Usa window.enviarViagemSupabase (do index). */
+  async function sincronizar(){
+    if(sincronizando) return;
+    if(!navigator.onLine) return;
+    if(typeof window.enviarViagemSupabase !== 'function') return;
+    sincronizando = true;
+    try{
+      const pend = await listarPendentes();
+      for(const item of pend){
+        try{
+          const res = await window.enviarViagemSupabase(item.viagem);
+          if(res && res.ok){ await removerPendente(item.id); }
+          else { break; } // falhou (provável sem net) — tenta tudo de novo depois
+        }catch(e){ break; }
+      }
+    } finally {
+      sincronizando = false;
+      if(typeof window.atualizarBadgeFila === 'function'){
+        try{ window.atualizarBadgeFila(await contarPendentes()); }catch(_){}
+      }
+    }
+  }
+
+  /* API pública */
+  window.FilaOffline = {
+    enfileirar: async function(viagem){
+      const id = await addPendente(viagem);
+      // pede background sync (Android/Chrome envia mesmo com app fechado)
+      try{
+        if('serviceWorker' in navigator && 'SyncManager' in window){
+          const reg = await navigator.serviceWorker.ready;
+          await reg.sync.register('sync-romaneios');
+        }
+      }catch(_){}
+      // tenta já, se tiver net
+      sincronizar();
+      if(typeof window.atualizarBadgeFila === 'function'){
+        try{ window.atualizarBadgeFila(await contarPendentes()); }catch(_){}
+      }
+      return id;
+    },
+    sincronizar: sincronizar,
+    contar: contarPendentes
+  };
+
+  // gatilhos automáticos de reenvio
+  window.addEventListener('online', ()=>{ sincronizar(); });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) sincronizar(); });
+  window.addEventListener('focus', ()=>{ sincronizar(); });
+  // ao carregar, tenta esvaziar a fila
+  window.addEventListener('load', ()=>{ setTimeout(sincronizar, 1500); });
+
+  // o Service Worker avisa quando o Background Sync disparou
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.addEventListener('message', (ev)=>{
+      if(ev.data && ev.data.tipo === 'sync-romaneios'){ sincronizar(); }
+    });
+  }
+})();
