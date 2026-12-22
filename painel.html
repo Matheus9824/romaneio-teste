@@ -534,7 +534,8 @@ function avisar(m){ const t=$('toast'); t.textContent=m; t.classList.add('show')
 function hojeLocal(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function lotes(a){ const o=[]; for(let i=0;i<a.length;i+=100) o.push(a.slice(i,i+100)); return o; }
 // peso da viagem = soma de todas as carretas, separado por unidade (t não se soma com m³)
-function pesos(v,o){ o=o||{}; (v.cargas&&v.cargas.length?v.cargas:[v]).forEach(c=>{ if(c.peso!=null){ const u=c.unidade||'t'; o[u]=(o[u]||0)+Number(c.peso); } }); return o; }
+function unid(u){ const x=normTxt(u).replace(/[^A-Z0-9³]/g,''); return !x||/^T(ON|ONS|ONELADAS?)?$/.test(x)?'t':/^M(3|³|ETROS?(CUBICOS?)?)$/.test(x)?'m³':/^(SC|SCS|SACOS?)$/.test(x)?'sc':String(u).trim(); }
+function pesos(v,o){ o=o||{}; (v.cargas&&v.cargas.length?v.cargas:[v]).forEach(c=>{ if(c.peso!=null){ const u=unid(c.unidade); o[u]=(o[u]||0)+Number(c.peso); } }); return o; }
 function pesoTxt(v){ const p=Object.entries(pesos(v)); return p.length?p.map(x=>brPeso(x[1])+' '+esc(x[0])).join(' + '):'-'; }
 function plural(n,um,varios){ return n+' '+(n===1?um:varios); }
 function rotaHtml(o,d,g){ return '<div class="rota'+(g?' g':'')+'"><span>'+esc(o||'Origem não informada')+'</span><span>'+esc(d||'Destino não informado')+'</span></div>'; }
@@ -782,7 +783,7 @@ function abrirDetalhe(v){
     if(varias) h+='<div class="carga-box"><span class="tag">Carreta '+(c.ordem||i+1)+'</span>'+rotaHtml(c.origem,c.destino)+
        '<div class="det-grid" style="margin-top:14px">'+
        det('Romaneio', c.romaneio)+det('Nota', c.nf)+
-       det('Peso', (c.peso!=null?brPeso(c.peso)+' '+(c.unidade||''):'-'))+det('Produto', c.produto)+'</div>';
+       det('Peso', (c.peso!=null?brPeso(c.peso)+' '+unid(c.unidade):'-'))+det('Produto', c.produto)+'</div>';
     if(c.foto_canhoto_path){
       h+='<div class="foto-grid">';
       String(c.foto_canhoto_path).split(';').filter(Boolean).forEach((p,fi)=>{
@@ -901,7 +902,7 @@ function lerCampo(id,c){
 async function salvarCorrecao(v,cargas){
   const b=$('corSim');
   try{
-    const cs=cargas.map((c,i)=>{ const o={id:c.id}; CC.forEach(f=>o[f[0]]=lerCampo('c'+i+'_'+f[0],f)); return o; });
+    const cs=cargas.map((c,i)=>{ const o={id:c.id}; CC.forEach(f=>o[f[0]]=lerCampo('c'+i+'_'+f[0],f)); o.unidade=unid(o.unidade); return o; });
     const dv={}; CV.forEach(f=>dv[f[0]]=lerCampo('v_'+f[0],f));
     if(!cs[0].romaneio){ $('c0_romaneio').focus(); throw new Error('preencha o romaneio'); }
     if(!dv.placa){ $('v_placa').focus(); throw new Error('preencha a placa do cavalo'); }
@@ -956,7 +957,7 @@ $('btnExcel').addEventListener('click',()=>{
         'Carreta nº': c.ordem||1,
         'Origem': c.origem||v.origem||'', 'Destino': c.destino||v.destino||'',
         'Produto': c.produto||v.produto||'', 'Peso': c.peso!=null?c.peso:'',
-        'Unidade': c.unidade||v.unidade||'',
+        'Unidade': unid(c.unidade||v.unidade),
         'Data carregamento': dataBR(v.data_carregamento), 'Data entrega': dataBR(v.data_entrega),
         'Motorista': v.motorista||'', 'Placa': v.placa||'', 'Carreta 1': v.carreta1||'', 'Carreta 2': v.carreta2||'', 'Dolly': v.dolly||'',
         'Km rodado': v.km_rodado!=null?v.km_rodado:'',
