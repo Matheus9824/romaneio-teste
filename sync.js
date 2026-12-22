@@ -59,11 +59,19 @@
     return p.length;
   }
 
+  // há um Service Worker ativo controlando esta página?
+  function temSWAtivo(){
+    return ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
+  }
+
   let sincronizando = false;
-  /* Tenta enviar tudo que está na fila. Usa window.enviarViagemSupabase (do index). */
+  /* Tenta enviar tudo que está na fila. Usa window.enviarViagemSupabase (do index).
+     IMPORTANTE: se houver Service Worker ativo, QUEM ENVIA é o SW (evita envio duplicado).
+     A aba só envia quando não há SW (navegador antigo/sem suporte). */
   async function sincronizar(){
     if(sincronizando) return;
     if(!navigator.onLine) return;
+    if(temSWAtivo()){ pedirEnvioAoSW(); return; } // delega ao SW; a aba não envia
     if(typeof window.enviarViagemSupabase !== 'function') return;
     sincronizando = true;
     try{
@@ -103,9 +111,8 @@
           }catch(_){}
         }
       }catch(_){}
-      // tenta já, se tiver net (pela aba e também pedindo ao SW)
+      // tenta já: sincronizar() decide sozinho (SW em background, ou a aba se não houver SW)
       sincronizar();
-      pedirEnvioAoSW();
       if(typeof window.atualizarBadgeFila === 'function'){
         try{ window.atualizarBadgeFila(await contarPendentes()); }catch(_){}
       }
@@ -115,12 +122,12 @@
     contar: contarPendentes
   };
 
-  // gatilhos automáticos de reenvio
-  window.addEventListener('online', ()=>{ sincronizar(); pedirEnvioAoSW(); });
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ sincronizar(); pedirEnvioAoSW(); } });
-  window.addEventListener('focus', ()=>{ sincronizar(); pedirEnvioAoSW(); });
+  // gatilhos automáticos de reenvio (sincronizar decide: SW ou aba)
+  window.addEventListener('online', ()=>{ sincronizar(); });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ sincronizar(); } });
+  window.addEventListener('focus', ()=>{ sincronizar(); });
   // ao carregar, tenta esvaziar a fila
-  window.addEventListener('load', ()=>{ setTimeout(()=>{ sincronizar(); pedirEnvioAoSW(); }, 1500); });
+  window.addEventListener('load', ()=>{ setTimeout(()=>{ sincronizar(); }, 1500); });
 
   // o Service Worker avisa quando o Background Sync disparou / enviou a fila
   if('serviceWorker' in navigator){
