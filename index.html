@@ -14,14 +14,16 @@
     --head:#1d2b13; --lime:#b4d03a; --soft:#eef4e6; --err:#b42318; --warn:#8a5a00;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden}
+  #appMotorista{height:100%;display:flex;flex-direction:column}
+  .rola{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   body{font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
   button{font-family:inherit}
   button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(53,96,31,.35);outline-offset:2px}
   .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
   /* cabeçalho */
-  .cab{position:sticky;top:0;z-index:60;background:var(--head);color:#fff}
+  .cab{flex:none;position:relative;z-index:60;background:var(--head);color:#fff}
   .cab-in{max-width:760px;margin:0 auto;padding:12px 16px}
   .topbar{display:flex;align-items:center;gap:12px}
   .marca{width:42px;height:42px;flex:none;border-radius:10px;background:#fff url(icon-512.png) -15px -5px/72px 72px no-repeat}
@@ -37,7 +39,7 @@
   .step.active{border-color:var(--lime);color:#fff;font-weight:700}
 
   /* seções */
-  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 112px}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 24px}
   .card{margin-bottom:26px}
   .section-title{font-size:18px;font-weight:700;letter-spacing:-.2px;margin:0 0 10px}
   .pad{background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:18px 16px}
@@ -105,7 +107,7 @@
   .btn-primary:active,.btn-finalizar:active{background:var(--accentdark)}
   .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
   .btn-finalizar.is-disabled{background:#dfe4d8;color:#58624d}
-  .navbtns{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--line2);padding:12px max(16px,calc((100vw - 728px)/2)) calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
+  .navbtns{flex:none;position:relative;z-index:50;background:#fff;border-top:1px solid var(--line2);padding:12px max(16px,calc((100vw - 728px)/2)) calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
   .navbtns:empty{display:none}
 
   /* quilometragem */
@@ -118,6 +120,12 @@
   .foto-group{padding:18px 0;border-top:1px solid var(--line2)}
   .foto-group:first-child{border-top:none;padding-top:0}
   .foto-group:last-child{padding-bottom:0}
+  .foto-carga{font-size:16px;font-weight:700;margin:0 0 4px}
+  .doc{padding:16px 0;border-top:1px solid var(--line2)}
+  .foto-carga+.doc{border-top:none}
+  .doc:last-child{padding-bottom:0}
+  .foto-cap span.ok{color:var(--accent);font-weight:600}
+  .foto-cap span.falta{color:var(--warn);font-weight:600}
   .foto-cap{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;margin-bottom:12px}
   .foto-cap span{color:var(--muted);font-weight:500;white-space:nowrap}
   .foto-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:12px}
@@ -173,7 +181,7 @@
   @media(max-width:600px){ .grid{grid-template-columns:1fr} .km-grid{grid-template-columns:1fr 1fr} .km-total{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center} .km-total b{line-height:1.2} }
   @media(prefers-reduced-motion:reduce){ *{transition:none!important} }
   @media print{
-    body{background:#fff} .navbtns,.steps,.rede{display:none}
+    html,body,#appMotorista,.rola{height:auto;overflow:visible;display:block} body{background:#fff} .navbtns,.steps,.rede{display:none}
     .screen{display:none!important} #scRevisao{display:block!important} .pad{break-inside:avoid}
   }
 </style>
@@ -207,7 +215,7 @@
     <div class="step" id="st3">Conferência</div>
   </div>
 </div></header>
-<div class="wrap">
+<div class="rola" id="rola"><div class="wrap">
 
   <!-- ===================== TELA 1: PLACAS ===================== -->
   <section class="screen active" id="scPlacas">
@@ -351,9 +359,9 @@
     </div>
 
     <div class="card">
-      <h2 class="section-title">Canhotos da entrega</h2>
+      <h2 class="section-title">Documentos da entrega</h2>
       <div class="pad">
-        <div class="big-note">Fotografe o canhoto assinado de cada carga. É preciso pelo menos uma foto por carga, até o limite de 5.</div>
+        <div class="big-note">Para finalizar, fotografe os três documentos de cada carga: <b>romaneio</b>, <b>ticket de pesagem</b> e <b>canhoto da nota assinado</b>. Confira se a foto está legível.</div>
         <div id="fotosGroups"></div>
       </div>
     </div>
@@ -362,6 +370,7 @@
 </div>
 
 <!-- NAV -->
+</div>
 <div class="navbtns" id="nav"></div>
 </div><!-- /appMotorista -->
 <div class="toast" id="toast"></div>
@@ -675,71 +684,72 @@ function calcKm(){
 $('kmIni').addEventListener('input',calcKm);
 $('kmFim').addEventListener('input',calcKm);
 
-/* fotos dos canhotos — VÁRIAS por carga (principal + inserções), até 5 cada */
-const MAX_FOTOS=5;
-let fotosCanhoto=[]; // fotosCanhoto[i] = [dataURL, dataURL, ...] da carga i
+/* fotos dos documentos: romaneio, ticket de pesagem e canhoto, obrigatórios em cada carga */
+const DOCS=[['romaneio','Romaneio','romaneio'],['ticket','Ticket de pesagem','ticket de pesagem'],['canhoto','Canhoto da nota assinado','canhoto da nota']];
+const MAX_FOTOS=3; // por documento
+let fotosDocs=[]; // fotosDocs[i] = {romaneio:[...], ticket:[...], canhoto:[...]} da carga i
+// reduz a foto para uns 2000px: continua legível e sobe bem mais rápido no sinal fraco
+function prepararFoto(file){
+  const original=()=>new Promise((ok,erro)=>{ const l=new FileReader(); l.onload=()=>ok(l.result); l.onerror=()=>erro(l.error); l.readAsDataURL(file); });
+  return new Promise(ok=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      try{
+        const f=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
+        c.width=Math.round(img.naturalWidth*f); c.height=Math.round(img.naturalHeight*f);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        const d=c.toDataURL('image/jpeg',.85); c.width=c.height=0;
+        ok(d.length>1000?d:null);
+      }catch(_){ ok(null); }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); ok(null); };
+    img.src=url;
+  }).then(d=>d||original());
+}
 function montarFotos(cargas){
-  // mantém fotos já tiradas das cargas que ainda existem; garante array por carga
-  fotosCanhoto.length = cargas.length;
-  for(let i=0;i<cargas.length;i++){ if(!Array.isArray(fotosCanhoto[i])) fotosCanhoto[i]=[]; }
+  // mantém fotos já tiradas das cargas que ainda existem
+  fotosDocs.length=cargas.length;
+  for(let i=0;i<cargas.length;i++) if(!fotosDocs[i]) fotosDocs[i]={romaneio:[],ticket:[],canhoto:[]};
   const wrap=$('fotosGroups'); wrap.innerHTML='';
   cargas.forEach((c,i)=>{
     const g=document.createElement('div'); g.className='foto-group';
-    g.innerHTML=
-      '<div class="foto-cap">'+esc(c.rot)+'<span></span></div>'+
-      '<div class="foto-lista"></div>'+
-      '<input type="file" class="foto-in" accept="image/*" capture="environment" multiple style="display:none">'+
-      '<button type="button" class="foto-btn btn-tirar"></button>';
-    wrap.appendChild(g);
-    const inp=g.querySelector('.foto-in'), lista=g.querySelector('.foto-lista'), btn=g.querySelector('.btn-tirar');
-
-    function render(){
-      const arr=fotosCanhoto[i]||[];
-      lista.innerHTML = arr.map((src,k)=>
-        '<div class="foto-thumb-wrap">'+
-          '<img class="foto-img" src="'+src+'" alt="Canhoto '+(i+1)+'.'+(k+1)+'">'+
-          '<button type="button" class="foto-del" data-k="'+k+'" aria-label="Remover foto '+(k+1)+'">'+ico('x')+'</button>'+
-        '</div>'
-      ).join('');
-      // botão vira "adicionar mais" quando já tem 1+; some ao chegar no máximo
-      g.querySelector('.foto-cap span').textContent=arr.length+' de '+MAX_FOTOS;
-      btn.style.display = arr.length>=MAX_FOTOS ? 'none' : '';
-      btn.innerHTML=ico('camera')+(arr.length?'Adicionar foto':'Fotografar canhoto');
-      // apagar foto
-      lista.querySelectorAll('.foto-del').forEach(b=>{
-        b.addEventListener('click',()=>{
-          fotosCanhoto[i].splice(parseInt(b.dataset.k,10),1);
-          render(); atualizarBotaoFinalizar();
-        });
+    g.innerHTML='<div class="foto-carga">'+esc(c.rot)+'</div>';
+    DOCS.forEach(([tipo,nome,curto])=>{
+      const fotos=fotosDocs[i][tipo], d=document.createElement('div'); d.className='doc'; d.dataset.doc=i+'_'+tipo;
+      d.innerHTML='<div class="foto-cap">'+nome+'<span></span></div><div class="foto-lista"></div>'+
+        '<input type="file" class="foto-in" data-tipo="'+tipo+'" accept="image/*" capture="environment" style="display:none">'+
+        '<button type="button" class="foto-btn"></button>';
+      g.appendChild(d);
+      const inp=d.querySelector('.foto-in'), lista=d.querySelector('.foto-lista'), btn=d.querySelector('.foto-btn'), sit=d.querySelector('.foto-cap span');
+      function render(){
+        lista.innerHTML=fotos.map((src,k)=>'<div class="foto-thumb-wrap"><img class="foto-img" src="'+src+'" alt="'+nome+', foto '+(k+1)+'">'+
+          '<button type="button" class="foto-del" data-k="'+k+'" aria-label="Remover foto">'+ico('x')+'</button></div>').join('');
+        sit.textContent=fotos.length?(fotos.length===1?'1 foto':fotos.length+' fotos'):'Falta'; sit.className=fotos.length?'ok':'falta';
+        btn.style.display=fotos.length>=MAX_FOTOS?'none':'';
+        btn.innerHTML=ico('camera')+(fotos.length?'Adicionar outra foto':'Fotografar '+curto);
+        lista.querySelectorAll('.foto-del').forEach(b=>b.addEventListener('click',()=>{ fotos.splice(+b.dataset.k,1); render(); atualizarBotaoFinalizar(); }));
+      }
+      btn.addEventListener('click',()=>inp.click());
+      inp.addEventListener('change',async()=>{
+        const file=inp.files[0]; if(!file) return;
+        btn.disabled=true; sit.textContent='Salvando foto';
+        try{ fotos.push(await prepararFoto(file)); }catch(_){ toast('Não foi possível ler a foto. Tire de novo.'); }
+        inp.value=''; btn.disabled=false; render(); atualizarBotaoFinalizar();
       });
-    }
-
-    btn.addEventListener('click',()=>inp.click());
-    inp.addEventListener('change',e=>{
-      const files=Array.from(e.target.files||[]); if(!files.length)return;
-      let restam=MAX_FOTOS-(fotosCanhoto[i].length);
-      const aUsar=files.slice(0,Math.max(0,restam));
-      if(files.length>restam){ toast('Máximo de '+MAX_FOTOS+' fotos por canhoto'); }
-      let pend=aUsar.length;
-      aUsar.forEach(file=>{
-        const reader=new FileReader();
-        reader.onload=ev=>{
-          fotosCanhoto[i].push(ev.target.result);
-          pend--;
-          if(pend<=0){ render(); atualizarBotaoFinalizar(); toast('Foto adicionada'); }
-        };
-        reader.readAsDataURL(file);
-      });
-      inp.value=''; // permite tirar a mesma de novo
+      render();
     });
-
-    render();
+    wrap.appendChild(g);
   });
 }
-function todasFotosTiradas(){
-  const n=$('fotosGroups')?$('fotosGroups').children.length:0;
-  if(n===0) return false;
-  for(let i=0;i<n;i++){ if(!fotosCanhoto[i] || fotosCanhoto[i].length===0) return false; } // precisa pelo menos 1
+// documentos que ainda estão sem foto
+function docsFaltando(){
+  const f=[]; fotosDocs.forEach((c,i)=>DOCS.forEach(([tipo,,curto])=>{ if(!c[tipo].length) f.push({id:i+'_'+tipo,curto}); })); return f;
+}
+function irParaFalta(){
+  const f=docsFaltando()[0]; if(!f) return false;
+  toast('Falta a foto do '+f.curto);
+  const el=document.querySelector('[data-doc="'+f.id+'"]'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
   return true;
 }
 
@@ -821,7 +831,7 @@ function irPara(n){
   ['scPlacas','scCarga','scRevisao'][n-1] && $(['scPlacas','scCarga','scRevisao'][n-1]).classList.add('active');
   // stepper
   [1,2,3].forEach(i=>{const st=$('st'+i);st.classList.remove('active','done');if(i<n)st.classList.add('done');else if(i===n)st.classList.add('active');});
-  window.scrollTo({top:0,behavior:'smooth'});
+  $('rola').scrollTo({top:0,behavior:'smooth'});
   renderNav();
 }
 
@@ -847,19 +857,19 @@ function renderNav(){
       '<button class="btn-finalizar is-disabled" id="finalizar">Finalizar viagem</button>';
     $('nback').onclick=()=>irPara(2);
     $('finalizar').onclick=()=>{
-      if($('finalizar').classList.contains('is-disabled')){ toast('Tire a foto do canhoto de cada carga'); return; }
+      if(irParaFalta()) return;
       finalizarViagem();
     };
     atualizarBotaoFinalizar();
   }
 }
 
-/* botão verde só fica ativo quando todas as fotos do canhoto foram tiradas */
+/* botão verde só fica ativo quando todos os documentos têm foto */
 function atualizarBotaoFinalizar(){
   const fb=$('finalizar'); if(!fb) return;
-  const ok=todasFotosTiradas();
+  const n=docsFaltando().length, ok=!n;
   fb.classList.toggle('is-disabled',!ok);
-  fb.textContent = ok ? 'Finalizar viagem' : 'Faltam as fotos do canhoto';
+  fb.textContent = ok ? 'Finalizar viagem' : (n===1?'Falta 1 foto':'Faltam '+n+' fotos');
 }
 
 /* valida obrigatórios da Tela 2: Nº romaneio, datas, peso */
@@ -905,7 +915,7 @@ function sincronizarParaRevisao(){
   }
   const cargas=[{rot:rot($('nControle').value,$('nf').value,'Carreta 1')}];
   ins.forEach((x,i)=>cargas.push({rot:rot(x.romaneio,x.nf,'Carreta '+(i+2))}));
-  montarFotos(cargas); // 1 foto de canhoto por carga
+  montarFotos(cargas); // romaneio, ticket e canhoto de cada carga
 
   // card "Cargas da viagem": carga principal + cada inserção
   const prin={
@@ -981,8 +991,10 @@ async function finalizarViagem(){
   const fim=parseInt((d.kmFim||'').replace(/\D/g,''),10);
   if(isNaN(ini)||isNaN(fim)){ toast('Preencha o Km inicial e final'); return; }
   if(fim<=ini){ toast('O Km final tem que ser maior que o inicial'); $('kmFim').classList.add('err'); $('kmFim').focus(); return; }
-  if(!todasFotosTiradas()){ toast('Tire a foto do canhoto de cada carga'); return; }
-  d.fotosCanhoto=fotosCanhoto.slice();
+  if(irParaFalta()) return;
+  // lista simples por carga, com o tipo de cada foto ao lado
+  d.fotosCanhoto=fotosDocs.map(c=>DOCS.flatMap(([t])=>c[t]));
+  d.fotosTipo=fotosDocs.map(c=>DOCS.flatMap(([t])=>c[t].map(()=>t)));
   d.uuid = crypto.randomUUID(); // id definitivo da viagem no banco: impede envio repetido
   d.programacaoId = (progSelecionada && progSelecionada.id) || null;
   d.id = 'v_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
@@ -1017,7 +1029,7 @@ function mostrarFinalizada(d){
     '</div>'+
     '<button class="btn btn-primary" id="novaViagem">Nova viagem</button></div>';
   $('novaViagem').onclick=()=>location.reload();
-  window.scrollTo(0,0);
+  $('rola').scrollTo(0,0);
   atualizarEnvio();
 }
 
@@ -1085,7 +1097,7 @@ document.addEventListener('click',e=>{
     const caixa=(el.closest('.field')||el).getBoundingClientRect();
     const comLista=!!el.closest('.ac');
     const alvo=comLista ? topo : Math.max(topo,topo+(base-topo-caixa.height)/2);
-    window.scrollBy(0,caixa.top-alvo);
+    $('rola').scrollBy(0,caixa.top-alvo);
     if(comLista) document.body.style.setProperty('--lista',Math.max(120,base-el.getBoundingClientRect().bottom-16)+'px');
   }
   // o teclado abre aos poucos: ajusta quando ele termina de subir
