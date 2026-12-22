@@ -21,7 +21,7 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);margin-bottom:14px;overflow:visible}
 
   .topbar{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#2a3a16 0%,#3d4a28 100%);color:#fff;padding:13px 16px;border-radius:12px 12px 0 0}
-  .topbar-tree{width:34px;height:34px;flex-shrink:0}
+  .topbar-tree{width:40px;height:40px;flex-shrink:0;border-radius:50%;background:#fff;object-fit:cover;padding:2px}
   .topbar-txt{display:flex;flex-direction:column;line-height:1.2}
   .topbar h1{font-size:17px;margin:0;letter-spacing:-.2px;font-weight:800}
   .topbar-txt span{font-size:12px;opacity:.75;font-weight:500}
@@ -172,8 +172,17 @@
     .card{box-shadow:none;border:1px solid #000;break-inside:avoid}
   }
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a3a16">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script>
+  // registra o Service Worker (offline + sincronização automática)
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+  }
+</script>
 </head>
 <body>
 
@@ -181,17 +190,7 @@
 <div class="wrap">
 
   <div class="topbar">
-    <svg class="topbar-tree" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3d82a"/><stop offset=".5" stop-color="#9fc323"/><stop offset="1" stop-color="#7a9b1e"/></linearGradient>
-        <linearGradient id="mh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9d12e"/><stop offset="1" stop-color="#7f9a2a"/></linearGradient>
-      </defs>
-      <circle cx="60" cy="60" r="56" fill="url(#mr)"/><circle cx="60" cy="60" r="46" fill="#fff"/>
-      <path d="M26 80 Q60 66 94 80 Q60 90 26 80 Z" fill="url(#mh)"/>
-      <circle cx="60" cy="52" r="23" fill="#eaf3c2"/>
-      <circle cx="51" cy="46" r="15" fill="#b7d13a"/><circle cx="69" cy="48" r="14" fill="#8bb52b"/><circle cx="60" cy="38" r="13" fill="#a7c932"/>
-      <path d="M59 78 L59 52 M59 58 L52 50 M59 62 L66 54 M59 55 L54 49 M59 60 L64 55" stroke="#5c6b35" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    </svg>
+    <img class="topbar-tree" src="icon-192.png" alt="HBJ Biomassa" width="40" height="40">
     <div class="topbar-txt">
       <h1>HBJ Biomassa</h1>
       <span id="subtitulo">Ficha de Controle</span>
@@ -444,6 +443,7 @@ async function carregarCadastros(){
 }
 
 /* Envia a viagem finalizada ao banco (viagem + cargas + fotos no Storage). */
+window.enviarViagemSupabase = enviarViagemSupabase;
 async function enviarViagemSupabase(d){
   if(!supa) return {ok:false, motivo:'sem-conexao'};
   try{
@@ -918,28 +918,25 @@ async function finalizarViagem(){
   if(fim<=ini){ toast('O Km final tem que ser maior que o inicial'); $('kmFim').classList.add('err'); $('kmFim').focus(); return; }
   if(!todasFotosTiradas()){ toast('Tire a foto do canhoto de cada carga'); return; }
   d.fotosCanhoto=fotosCanhoto.slice();
+  d.id = 'v_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
 
-  // trava o botão e mostra "enviando" enquanto fala com o banco
-  const fb=$('finalizar'); if(fb){ fb.classList.add('is-disabled'); fb.textContent='Enviando...'; }
+  const fb=$('finalizar'); if(fb){ fb.classList.add('is-disabled'); fb.textContent='Salvando...'; }
 
-  // envia ao banco central (Supabase)
-  const res=await enviarViagemSupabase(d);
-
-  // guarda uma cópia local também (backup no aparelho)
+  // SEMPRE guarda na fila offline primeiro (funciona sem internet, aguenta as fotos)
   try{
-    const leve={...d}; delete leve.fotosCanhoto; // não enche o localStorage com fotos
-    leve.enviadoAoBanco=res.ok;
-    const fichas=JSON.parse(localStorage.getItem('rom_fichas')||'[]');
-    fichas.push(leve);
-    localStorage.setItem('rom_fichas',JSON.stringify(fichas));
-  }catch(_){ /* segue mesmo assim */ }
-
-  if(!res.ok){
-    // não conseguiu enviar — avisa, mas não perde o trabalho
+    if(window.FilaOffline){
+      await window.FilaOffline.enfileirar(d);
+    } else {
+      // fallback raríssimo: tenta enviar direto
+      await enviarViagemSupabase(d);
+    }
+  }catch(e){
     if(fb){ fb.classList.remove('is-disabled'); fb.textContent='✅ FINALIZAR VIAGEM'; }
-    toast('Sem internet? A viagem não foi enviada. Tente de novo.');
+    toast('Não foi possível salvar. Tente de novo.');
     return;
   }
+
+  // mostra sucesso na hora — online envia agora, offline envia sozinho quando a internet voltar
   mostrarFinalizada(d);
 }
 
@@ -951,14 +948,18 @@ function mostrarFinalizada(d){
   }
   const linhas=[linha(d.nControle,d.nf)];
   (d.insercoes||[]).forEach(x=>{ const l=linha(x.romaneio,x.nf); if(l)linhas.push(l); });
+  const online = navigator.onLine;
+  const statusTxt = online
+    ? '<p style="color:#16a34a;font-size:16px;font-weight:700;margin:8px 0 0">'+(linhas.length>1?'Enviados':'Enviado')+'.</p>'
+    : '<p style="color:#b45309;font-size:15px;font-weight:700;margin:10px 0 0">Salvo no aparelho</p>'
+      +'<p style="color:#92764a;font-size:13px;margin:2px 0 0">Será enviado sozinho quando pegar internet. Pode fechar o app.</p>';
   const bloco=linhas.map(l=>
     '<p style="color:#374151;font-size:16px;margin:2px 0">'+l+'</p>'
-  ).join('')+
-    '<p style="color:#16a34a;font-size:16px;font-weight:700;margin:8px 0 0">'+(linhas.length>1?'Registrados':'Registrado')+'.</p>';
+  ).join('')+statusTxt;
   const w=document.querySelector('.wrap');
   w.innerHTML=
     '<div style="text-align:center;padding:60px 20px">'+
-    '<div style="font-size:72px;line-height:1">✅</div>'+
+    '<div style="font-size:72px;line-height:1">'+(online?'✅':'📥')+'</div>'+
     '<h1 style="color:#16a34a;font-size:26px;margin:16px 0 10px">Viagem finalizada!</h1>'+
     bloco+
     '<p style="color:#9ca3af;font-size:13px;margin-top:8px">'+(d.origem||'')+' → '+(d.destino||'')+'</p>'+
@@ -967,6 +968,28 @@ function mostrarFinalizada(d){
   document.getElementById('nav').innerHTML='';
   document.getElementById('novaViagem').onclick=()=>location.reload();
 }
+
+/* badge discreto: quantas viagens ainda não subiram */
+function atualizarBadgeFila(qtd){
+  let b=document.getElementById('badgeFila');
+  if(!qtd){ if(b) b.remove(); return; }
+  if(!b){
+    b=document.createElement('div'); b.id='badgeFila';
+    b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;'
+      +'background:#2a3a16;color:#eaf3c2;font:600 13px Inter,system-ui,sans-serif;'
+      +'padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);'
+      +'display:flex;align-items:center;gap:7px';
+    document.body.appendChild(b);
+  }
+  const net = navigator.onLine ? 'enviando…' : 'aguardando internet';
+  b.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:'+(navigator.onLine?'#9fc323':'#e0b341')+'"></span>'
+    +qtd+' viagem'+(qtd>1?'s':'')+' '+net;
+}
+window.atualizarBadgeFila = atualizarBadgeFila;
+// ao abrir, mostra se há algo pendente
+window.addEventListener('load', ()=>{ if(window.FilaOffline) window.FilaOffline.contar().then(atualizarBadgeFila).catch(()=>{}); });
+window.addEventListener('online', ()=>{ if(window.FilaOffline) window.FilaOffline.contar().then(atualizarBadgeFila).catch(()=>{}); });
+window.addEventListener('offline', ()=>{ if(window.FilaOffline) window.FilaOffline.contar().then(atualizarBadgeFila).catch(()=>{}); });
 
 /* fecha o teclado ao tocar fora de um campo (iOS não faz isso sozinho) */
 document.addEventListener('touchend',e=>{
@@ -982,5 +1005,6 @@ irPara(1);
 carregarCadastros(); // puxa origens/destinos/etc do Supabase (se conectado)
 carregarProgramacao(); // puxa a programação do dia (placa -> motorista/origem/destino)
 </script>
+<script src="sync.js"></script>
 </body>
 </html>
