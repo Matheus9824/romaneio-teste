@@ -142,7 +142,9 @@
   .prog-op .extra{font-size:14px;color:var(--muted);margin-top:12px}
 
   /* lista de escolha própria: tocou, escolheu, fechou (a do Android pede "Concluir") */
-  .field select{pointer-events:none;-webkit-appearance:none;appearance:none;padding-right:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6652' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat}
+  .escolhe{cursor:pointer}
+  .escolhe select{pointer-events:none;-webkit-appearance:none;appearance:none;padding-right:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6652' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat}
+  .row2 .escolhe select{padding-left:12px;padding-right:28px;background-position:right 7px center;background-size:18px}
   .esc-op{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px;font-weight:600;text-align:left;cursor:pointer}
   .esc-op:active,.esc-op.on{background:var(--soft);border-color:var(--accent)}
   .esc-op .ico{color:var(--accent)}
@@ -275,12 +277,12 @@
             <label>Peso de entrega <span class="req">*</span></label>
             <div class="row2">
               <input id="qtdEntregue" inputmode="decimal" placeholder="0,00">
-              <input id="unEntregue" placeholder="Un" value="t">
+              <div class="escolhe" data-titulo="Unidade do peso"><select id="unEntregue" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div>
             </div>
           </div>
           <div class="field">
             <label>Produto</label>
-            <select id="produtoPrinc"></select>
+            <div class="escolhe" data-titulo="Produto"><select id="produtoPrinc"></select></div>
           </div>
         </div>
       </div>
@@ -313,7 +315,7 @@
           <div class="field"><label>Data carregamento</label><input id="r_dataCarreg" type="date"></div>
           <div class="field full ac"><label>Cliente / Destino</label><input id="r_destino" autocomplete="off"></div>
           <div class="field"><label>Data entrega</label><input id="r_dataEntrega" type="date"></div>
-          <div class="field"><label>Qtde. entregue</label><div class="row2"><input id="r_qtdEntregue" inputmode="decimal" placeholder="0,00"><input id="r_unEntregue" value="t"></div></div>
+          <div class="field"><label>Qtde. entregue</label><div class="row2"><input id="r_qtdEntregue" inputmode="decimal" placeholder="0,00"><div class="escolhe" data-titulo="Unidade do peso"><select id="r_unEntregue" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div></div></div>
           <div class="field ac"><label>Motorista</label><input id="r_motorista" autocomplete="off"></div>
           <div class="field ac"><label>Placa (cavalo)</label><input id="r_placa" autocomplete="off" style="text-transform:uppercase"></div>
           <div class="field ac"><label>Carreta 1</label><input id="r_carreta1" autocomplete="off" style="text-transform:uppercase"></div>
@@ -502,7 +504,6 @@ function usarCadastros(n){
   troca(placaItems,n.placas); troca(carretaItems,n.carretas);
   if(n.produtos && n.produtos.length){
     troca(D.produtos,n.produtos.map(p=>p.nome));
-    n.produtos.forEach(p=>{ if(p.unidade) UNID[p.nome]=p.unidade; });
     montarProdutos();
   }
 }
@@ -620,12 +621,6 @@ autocomplete('origem', D.origens, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '
 autocomplete('destino', D.destinos, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
 const selProd=$('produtoPrinc');
 selProd.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
-const UNID = D.unidadePorProduto || {};
-selProd.addEventListener('change',()=>{
-  const u = UNID[selProd.value];
-  if(u) $('unEntregue').value=u;   // troca a unidade conforme o produto (editável depois)
-});
-
 /* Tela 3 */
 autocomplete('r_origem', D.origens, it=>it.label, it=>it.cidade);
 autocomplete('r_destino', D.destinos, it=>it.label, it=>it.cidade);
@@ -761,8 +756,8 @@ function addInsercao(){
     '<div class="grid">'+
       '<div class="field"><label>Nº Romaneio</label><input class="i-rom" inputmode="numeric" placeholder="Número"></div>'+
       '<div class="field"><label>Nº da Nota</label><input class="i-nf" inputmode="numeric" placeholder="Número"></div>'+
-      '<div class="field"><label>Peso</label><div class="row2"><input class="i-peso" inputmode="decimal" placeholder="0,00"><input class="i-un" value="t"></div></div>'+
-      '<div class="field"><label>Produto</label><select class="i-prod"></select></div>'+
+      '<div class="field"><label>Peso</label><div class="row2"><input class="i-peso" inputmode="decimal" placeholder="0,00"><div class="escolhe" data-titulo="Unidade do peso"><select class="i-un" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div></div></div>'+
+      '<div class="field"><label>Produto</label><div class="escolhe" data-titulo="Produto"><select class="i-prod"></select></div></div>'+
       '<div class="field full ac"><label>Origem (se diferente)</label><input class="i-origem" autocomplete="off" placeholder="Opcional"></div>'+
       '<div class="field full ac"><label>Destino (se diferente)</label><input class="i-destino" autocomplete="off" placeholder="Opcional"></div>'+
     '</div>';
@@ -770,7 +765,6 @@ function addInsercao(){
   // produto da inserção + unidade automática
   const prodSel=div.querySelector('.i-prod');
   prodSel.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
-  prodSel.addEventListener('change',()=>{const u=(D.unidadePorProduto||{})[prodSel.value];if(u)div.querySelector('.i-un').value=u;});
   ligarMascaraPeso(div.querySelector('.i-peso')); // peso da inserção com vírgula automática
   // autocomplete nos campos internos
   const oIn=div.querySelector('.i-origem'), dIn=div.querySelector('.i-destino');
@@ -1059,15 +1053,15 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) carregar
 /* ---------- escolha em lista (produto) ---------- */
 document.addEventListener('click',e=>{
   if(e.target===$('escOverlay')){ e.target.classList.remove('show'); return; } // tocou fora: fecha sem mudar
-  const campo=e.target.closest && e.target.closest('.wrap .field'), sel=campo && campo.querySelector('select');
+  const campo=e.target.closest && e.target.closest('.escolhe'), sel=campo && campo.querySelector('select');
   if(!sel) return;
   if(document.activeElement) document.activeElement.blur();
-  $('escTitulo').textContent=campo.querySelector('label').textContent.replace('*','').trim();
+  $('escTitulo').textContent=campo.dataset.titulo;
   $('escOpcoes').innerHTML='';
   [...sel.options].filter(o=>o.value).forEach(o=>{
     const b=document.createElement('button'), on=o.value===sel.value;
     b.type='button'; b.className='esc-op'+(on?' on':'');
-    b.innerHTML='<span>'+esc(o.text)+'</span>'+(on?ico('ok'):'');
+    b.innerHTML='<span>'+esc(o.dataset.nome||o.text)+'</span>'+(on?ico('ok'):'');
     b.addEventListener('click',()=>{ sel.value=o.value; sel.dispatchEvent(new Event('change',{bubbles:true})); $('escOverlay').classList.remove('show'); });
     $('escOpcoes').appendChild(b);
   });
