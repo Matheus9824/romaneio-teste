@@ -141,6 +141,12 @@
   .prog-op:active{background:var(--soft);border-color:var(--accent)}
   .prog-op .extra{font-size:14px;color:var(--muted);margin-top:12px}
 
+  /* lista de escolha própria: tocou, escolheu, fechou (a do Android pede "Concluir") */
+  .field select{pointer-events:none;-webkit-appearance:none;appearance:none;padding-right:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6652' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat}
+  .esc-op{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+  .esc-op:active,.esc-op.on{background:var(--soft);border-color:var(--accent)}
+  .esc-op .ico{color:var(--accent)}
+
   /* viagem finalizada */
   .fim{max-width:460px;margin:0 auto;padding-top:28px}
   .fim-ico{width:52px;height:52px;color:var(--accent);stroke-width:1.75}
@@ -246,7 +252,7 @@
             <input id="nControle" inputmode="numeric" placeholder="Nº do talão desta entrega">
           </div>
           <div class="field">
-            <label>Nº da Nota (NF-e)</label>
+            <label>Nº da Nota (NF-e) <span class="req">*</span></label>
             <input id="nf" inputmode="numeric" placeholder="Número da nota">
           </div>
           <div class="field full ac">
@@ -357,6 +363,12 @@
 <div class="navbtns" id="nav"></div>
 </div><!-- /appMotorista -->
 <div class="toast" id="toast"></div>
+<div class="prog-overlay" id="escOverlay">
+  <div class="prog-card">
+    <div class="prog-head" id="escTitulo" style="margin-bottom:16px"></div>
+    <div class="prog-opcoes" id="escOpcoes"></div>
+  </div>
+</div>
 <div class="prog-overlay" id="progOverlay">
   <div class="prog-card">
     <div class="prog-head">Qual viagem você está fazendo?</div>
@@ -800,10 +812,16 @@ function coletarIns(){
 }
 
 /* ---------- Navegação entre telas ---------- */
+// entrega já vem com a data do dia; se o motorista trocar, fica a que ele escolheu
+let entregaAuto='';
+function entregaHoje(){
+  const el=$('dataEntrega');
+  if(!el.value || el.value===entregaAuto) el.value=entregaAuto=hojeLocal();
+}
 function irPara(n){
   passo=n;
   // ao entrar na Tela 2, se houver programação da placa, pré-preenche origem/destino (editável)
-  if(n===2) preencherCarga();
+  if(n===2){ preencherCarga(); entregaHoje(); }
   if(n===3) sincronizarParaRevisao(); // sempre reflete as cargas atuais (fotos, tickets, resumo)
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   ['scPlacas','scCarga','scRevisao'][n-1] && $(['scPlacas','scCarga','scRevisao'][n-1]).classList.add('active');
@@ -853,7 +871,8 @@ function atualizarBotaoFinalizar(){
 /* valida obrigatórios da Tela 2: Nº romaneio, datas, peso */
 function validarCarga(){
   const obrig=[
-    ['nControle','o Nº de Romaneio / Controle'],
+    ['nControle','o Nº do romaneio'],
+    ['nf','o Nº da nota'],
     ['dataCarreg','a Data de carregamento'],
     ['dataEntrega','a Data de entrega'],
     ['qtdEntregue','o Peso de entrega']
@@ -950,7 +969,8 @@ async function finalizarViagem(){
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const d=coletar();
   const obrig=[
-    [d.nControle,'r_nControle','o Nº de Romaneio / Controle'],
+    [d.nControle,'r_nControle','o Nº do romaneio'],
+    [d.nf,'r_nf','o Nº da nota'],
     [d.placa,'r_placa','a Placa do cavalo'],
     [d.dataCarreg,'r_dataCarreg','a Data de carregamento'],
     [d.dataEntrega,'r_dataEntrega','a Data de entrega'],
@@ -1035,6 +1055,24 @@ atualizarBadgeFila(0);
 window.addEventListener('online',()=>carregarProgramacao());
 setInterval(()=>{ if(!document.hidden && navigator.onLine) carregarProgramacao(); },60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) carregarProgramacao(); });
+
+/* ---------- escolha em lista (produto) ---------- */
+document.addEventListener('click',e=>{
+  if(e.target===$('escOverlay')){ e.target.classList.remove('show'); return; } // tocou fora: fecha sem mudar
+  const campo=e.target.closest && e.target.closest('.wrap .field'), sel=campo && campo.querySelector('select');
+  if(!sel) return;
+  if(document.activeElement) document.activeElement.blur();
+  $('escTitulo').textContent=campo.querySelector('label').textContent.replace('*','').trim();
+  $('escOpcoes').innerHTML='';
+  [...sel.options].filter(o=>o.value).forEach(o=>{
+    const b=document.createElement('button'), on=o.value===sel.value;
+    b.type='button'; b.className='esc-op'+(on?' on':'');
+    b.innerHTML='<span>'+esc(o.text)+'</span>'+(on?ico('ok'):'');
+    b.addEventListener('click',()=>{ sel.value=o.value; sel.dispatchEvent(new Event('change',{bubbles:true})); $('escOverlay').classList.remove('show'); });
+    $('escOpcoes').appendChild(b);
+  });
+  $('escOverlay').classList.add('show');
+});
 
 /* ---------- campo sempre à vista com o teclado aberto ----------
    Campo com lista vai para o topo (a lista aparece inteira embaixo); os outros ficam no meio. */
