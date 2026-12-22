@@ -118,7 +118,8 @@
   .det .v{font-weight:600}
   .carga-box{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
   .carga-box .tag{display:inline-block;background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px;margin-bottom:8px}
-  .foto-thumb{width:100%;max-width:280px;border-radius:10px;border:1px solid var(--line);margin-top:8px;cursor:pointer;display:block}
+  .foto-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+  .foto-thumb{width:100%;border-radius:10px;border:1px solid var(--line);cursor:pointer;display:block;aspect-ratio:3/4;object-fit:cover}
   .status-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   .status-btn{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:9px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer}
   .status-btn.sel-a{border-color:var(--warn);color:var(--warn)}
@@ -493,8 +494,13 @@ async function abrirDetalhe(v){
        det('Origem', c.origem)+det('Destino', c.destino)+
        '</div>';
     if(c.foto_canhoto_path){
-      const url=window.SUPA_URL+'/storage/v1/object/public/canhotos/'+c.foto_canhoto_path;
-      h+='<img class="foto-thumb" src="'+esc(url)+'" data-full="'+esc(url)+'" alt="Canhoto carreta '+(i+1)+'">';
+      const caminhos=String(c.foto_canhoto_path).split(';').filter(Boolean);
+      h+='<div class="foto-grid">';
+      caminhos.forEach((p,fi)=>{
+        const url=window.SUPA_URL+'/storage/v1/object/public/canhotos/'+p;
+        h+='<img class="foto-thumb" src="'+esc(url)+'" data-full="'+esc(url)+'" alt="Canhoto carreta '+(i+1)+' foto '+(fi+1)+'">';
+      });
+      h+='</div>';
     }else{
       h+='<div class="sub" style="color:var(--muted);font-size:13px;margin-top:6px">Sem foto do canhoto.</div>';
     }
