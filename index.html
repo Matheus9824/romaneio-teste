@@ -60,6 +60,7 @@
   input.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(180,35,24,.14)}
   .row2{display:grid;grid-template-columns:1fr 84px;gap:8px}
   .hint{font-size:13px;color:var(--muted)}
+  .aviso-destino b{color:var(--warn);font-weight:600}
   #placa{font-size:24px;font-weight:700;letter-spacing:1.5px;min-height:64px}
   #placa::placeholder{font-size:17px;font-weight:400;letter-spacing:0}
 
@@ -486,6 +487,7 @@ function reaplicarProgramacao(){
 function preencherCarga(){
   const p=progSelecionada; if(!p) return;
   [['nf',p.nf],['origem',p.origem],['destino',destinoProg(p)]].forEach(([id,x])=>{ if(x && !$(id).value) $(id).value=autoProg[id]=x; });
+  acompanharPrimeira();
 }
 function preencherDaProgramacao(r){
   if(r.motorista){ $('motorista').value=r.motorista; autoProg.motorista=r.motorista; }
@@ -585,8 +587,8 @@ function autocomplete(inputId, items, getLabel, getSub, onPick){
   const input=$(inputId); if(!input) return;
   const box=input.closest('.ac'); let list=null, sel=-1, filtered=[];
   function close(){if(list){list.remove();list=null;}sel=-1;}
-  function open(){
-    const q=input.value.trim();
+  function open(todos){
+    const q=todos===true?'':input.value.trim();
     filtered=items.filter(it=>{const L=norm(getLabel(it));if(!q)return true;return L.includes(norm(q))||L.split(/[ \-\/]+/).some(w=>w.startsWith(norm(q)));});
     const nq=norm(q);
     filtered.sort((a,b)=>{const la=norm(getLabel(a)),lb=norm(getLabel(b));return (la.startsWith(nq)?0:1)-(lb.startsWith(nq)?0:1)||la.localeCompare(lb);});
@@ -600,7 +602,7 @@ function autocomplete(inputId, items, getLabel, getSub, onPick){
     box.appendChild(list);
   }
   function pick(idx){const it=filtered[idx];if(!it)return;input.value=getLabel(it);if(onPick)onPick(it);close();input.blur();} // escolheu: fecha o teclado
-  input.addEventListener('input',open); input.addEventListener('focus',open);
+  input.addEventListener('input',open); input.addEventListener('focus',()=>{ open(true); setTimeout(()=>{ if(document.activeElement===input) input.select(); },0); });
   input.addEventListener('blur',()=>setTimeout(close,160));
   input.addEventListener('keydown',e=>{
     if(!list)return; const its=list.querySelectorAll('.ac-item');
@@ -634,10 +636,16 @@ autocomplete('origem', D.origens, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '
 autocomplete('destino', D.destinos, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
 const selProd=$('produtoPrinc');
 selProd.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
-// trocou o produto da primeira carga: as outras carretas acompanham, menos as escolhidas à mão
-$('produtoPrinc').addEventListener('change',()=>{
-  document.querySelectorAll('.i-prod').forEach(x=>{ if(!x.dataset.manual) x.value=$('produtoPrinc').value; });
-});
+/* As outras carretas já vêm com produto, origem e destino da primeira e acompanham se ela mudar.
+   O campo que o motorista trocou na mão fica como ele deixou. */
+function acompanharPrimeira(){
+  if(!$('insLista')) return;
+  [['.i-prod','produtoPrinc'],['.i-origem','origem'],['.i-destino','destino']].forEach(([q,id])=>{
+    const v=$(id).value;
+    $('insLista').querySelectorAll(q).forEach(x=>{ if(x.value===(x.dataset.auto||'')){ x.value=v; x.dataset.auto=x.value; } });
+  });
+}
+['input','change','focusout'].forEach(ev=>$('scCarga').addEventListener(ev,e=>{ if(['produtoPrinc','origem','destino'].includes(e.target.id)) acompanharPrimeira(); }));
 
 /* Tela 3 */
 autocomplete('r_origem', D.origens, it=>it.label, it=>it.cidade);
@@ -777,16 +785,14 @@ function addInsercao(){
       '<div class="field"><label>Nº da Nota</label><input class="i-nf" inputmode="numeric" placeholder="Número"></div>'+
       '<div class="field"><label>Peso</label><div class="row2"><input class="i-peso" inputmode="decimal" placeholder="0,00"><div class="escolhe" data-titulo="Unidade do peso"><select class="i-un" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div></div></div>'+
       '<div class="field"><label>Produto</label><div class="escolhe" data-titulo="Produto"><select class="i-prod"></select></div></div>'+
-      '<div class="field full ac"><label>Origem (se diferente)</label><input class="i-origem" autocomplete="off" placeholder="Opcional"></div>'+
-      '<div class="field full ac"><label>Destino (se diferente)</label><input class="i-destino" autocomplete="off" placeholder="Opcional"></div>'+
+      '<div class="field full ac"><label>Origem</label><input class="i-origem" autocomplete="off" placeholder="Fornecedor ou fazenda"></div>'+
+      '<div class="field full ac"><label>Destino</label><input class="i-destino" autocomplete="off" placeholder="Cliente ou fábrica"><div class="hint aviso-destino">Igual ao da primeira carreta. <b>Se esta foi para outro lugar, toque no campo e troque o destino.</b></div></div>'+
     '</div>';
   $('insLista').appendChild(div);
   // produto da inserção + unidade automática
   const prodSel=div.querySelector('.i-prod');
   prodSel.innerHTML=$('produtoPrinc').innerHTML;
-  // já vem com o produto da primeira carga; se o motorista trocar aqui, vale o dele
-  prodSel.value=$('produtoPrinc').value;
-  prodSel.addEventListener('change',()=>{ prodSel.dataset.manual='1'; });
+  acompanharPrimeira();
   ligarMascaraPeso(div.querySelector('.i-peso')); // peso da inserção com vírgula automática
   // autocomplete nos campos internos
   const oIn=div.querySelector('.i-origem'), dIn=div.querySelector('.i-destino');
@@ -802,15 +808,15 @@ function renumerarIns(){
 function acOn(input, items, getLabel, getSub, onPick){
   const box=input.closest('.ac'); let list=null,sel=-1,filtered=[];
   function close(){if(list){list.remove();list=null;}sel=-1;}
-  function open(){
-    const q=input.value.trim();
+  function open(todos){
+    const q=todos===true?'':input.value.trim();
     filtered=items.filter(it=>{const L=norm(getLabel(it));if(!q)return true;return L.includes(norm(q))||L.split(/[ \-\/]+/).some(w=>w.startsWith(norm(q)));});
     const nq=norm(q); filtered.sort((a,b)=>{const la=norm(getLabel(a)),lb=norm(getLabel(b));return (la.startsWith(nq)?0:1)-(lb.startsWith(nq)?0:1)||la.localeCompare(lb);});
     close(); if(!filtered.length)return; list=document.createElement('div');list.className='ac-list';
     filtered.slice(0,30).forEach((it,idx)=>{const d=document.createElement('div');d.className='ac-item';let h=highlight(getLabel(it),q);if(getSub&&getSub(it))h+='<span class="sub">'+getSub(it)+'</span>';d.innerHTML=h;d.addEventListener('mousedown',e=>{e.preventDefault();input.value=getLabel(filtered[idx]);close();input.blur();});list.appendChild(d);});
     box.appendChild(list);
   }
-  input.addEventListener('input',open);input.addEventListener('focus',open);input.addEventListener('blur',()=>setTimeout(close,160));
+  input.addEventListener('input',open);input.addEventListener('focus',()=>{ open(true); setTimeout(()=>{ if(document.activeElement===input) input.select(); },0); });input.addEventListener('blur',()=>setTimeout(close,160));
 }
 $('btnAddIns').addEventListener('click',addInsercao);
 
