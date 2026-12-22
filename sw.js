@@ -56,6 +56,13 @@ self.addEventListener('sync', (e)=>{
   }
 });
 
+// Periodic Background Sync: o navegador acorda o app de tempos em tempos pra esvaziar a fila
+self.addEventListener('periodicsync', (e)=>{
+  if(e.tag === 'sync-romaneios-periodico'){
+    e.waitUntil(acordarClientesParaSincronizar());
+  }
+});
+
 // acorda as abas abertas pra sincronizar; se não houver, abre uma
 async function acordarClientesParaSincronizar(){
   const lista = await self.clients.matchAll({ type:'window', includeUncontrolled:true });
