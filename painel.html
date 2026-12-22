@@ -382,9 +382,8 @@ async function carregarViagens(){
       (cs||[]).forEach(c=>{ (cargasPorViagem[c.viagem_id]=cargasPorViagem[c.viagem_id]||[]).push(c); });
     }
     viagens=(vs||[]).map(v=>({...v, cargas:cargasPorViagem[v.id]||[]}));
-    renderKpis();
     if(!filtroInicialAplicado){ aplicarFiltroPadrao(); filtroInicialAplicado=true; }
-    else { aplicarFiltros(); }
+    else { aplicarFiltros(); } // aplicarFiltros já atualiza os KPIs conforme o filtro
     $('subInfo').textContent=viagens.length+' viagem(ns) no total · atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   }catch(e){
     $('listaArea').innerHTML='<div class="vazio">Erro ao carregar: '+esc(e.message||e)+'</div>';
@@ -392,22 +391,20 @@ async function carregarViagens(){
 }
 $('btnAtualizar').addEventListener('click',carregarViagens);
 
-/* ---------- KPIs ---------- */
-function renderKpis(){
-  const hoje=new Date().toISOString().slice(0,10);
-  const doMes=new Date(); doMes.setDate(1);
-  let totalHoje=0, pesoMes=0, aConferir=0;
+/* ---------- KPIs (sempre de acordo com o filtro aplicado) ---------- */
+function renderKpis(lista){
+  const base = Array.isArray(lista) ? lista : viagens;
+  let total=0, pesoTotal=0, aConferir=0;
   const motoristas=new Set();
-  viagens.forEach(v=>{
-    if((v.data_entrega||'').slice(0,10)===hoje) totalHoje++;
-    const dt=new Date(v.criado_em);
-    if(dt>=doMes) pesoMes+=Number(v.peso)||0;
+  base.forEach(v=>{
+    total++;
+    pesoTotal+=Number(v.peso)||0;
     if(v.status==='a_conferir') aConferir++;
     if(v.motorista) motoristas.add(v.motorista);
   });
   $('kpis').innerHTML=
-    kpi('Viagens hoje', totalHoje, 'accent')+
-    kpi('Peso no mês', brPeso(pesoMes)+' <small>t</small>', 'ok')+
+    kpi('Viagens', total, 'accent')+
+    kpi('Peso total', brPeso(pesoTotal)+' <small>t</small>', 'ok')+
     kpi('A conferir', aConferir, 'warn')+
     kpi('Motoristas', motoristas.size, '');
 }
@@ -439,6 +436,7 @@ function aplicarFiltros(){
     }
     return true;
   });
+  renderKpis(filtradas); // os números do topo seguem o filtro
   renderLista();
 }
 
@@ -535,7 +533,7 @@ async function mudarStatus(v, novo){
     const {error}=await supa.from('viagens').update({status:novo}).eq('id',v.id);
     if(error) throw error;
     v.status=novo;
-    renderKpis(); aplicarFiltros(); abrirDetalhe(v);
+    aplicarFiltros(); abrirDetalhe(v); // aplicarFiltros já atualiza os KPIs
   }catch(e){ alert('Não foi possível mudar o status: '+(e.message||e)); }
 }
 
