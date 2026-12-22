@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>HBJ Biomassa · Romaneio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -151,6 +151,13 @@
   .envio b{display:block;font-size:16px;color:var(--accent)}
   .envio.espera b{color:var(--warn)}
   .envio p{margin:3px 0 0;font-size:14px;color:var(--muted)}
+
+  /* teclado aberto: sobra só o campo, a lista dele e o mínimo do cabeçalho */
+  body.teclado .navbtns,body.teclado .steps{display:none}
+  body.teclado .cab-in{padding-top:8px;padding-bottom:8px}
+  body.teclado .marca,body.teclado .topbar-txt span{display:none}
+  body.teclado .wrap{padding-bottom:75vh}
+  body.teclado .ac-list{max-height:var(--lista,280px);overscroll-behavior:contain}
 
   .screen{display:none}
   .screen.active{display:block}
@@ -476,9 +483,21 @@ function escolherProgramacao(lista){
   ov.classList.add('show');
 }
 
+/* Troca o conteúdo das listas que os campos já estão usando */
+function usarCadastros(n){
+  const troca=(lista,itens)=>{ if(itens && itens.length) lista.splice(0,lista.length,...itens); };
+  troca(D.origens,n.origens); troca(D.destinos,n.destinos); troca(D.motoristas,n.motoristas);
+  troca(placaItems,n.placas); troca(carretaItems,n.carretas);
+  if(n.produtos && n.produtos.length){
+    troca(D.produtos,n.produtos.map(p=>p.nome));
+    n.produtos.forEach(p=>{ if(p.unidade) UNID[p.nome]=p.unidade; });
+    montarProdutos();
+  }
+}
 /* Puxa os cadastros do banco e atualiza as listas (origens, destinos, etc).
    Se o banco não responder, mantém as listas do dados.js (fallback). */
 async function carregarCadastros(){
+  try{ usarCadastros(JSON.parse(localStorage.getItem('rom_cad')||'{}')); }catch(_){} // última cópia, para funcionar sem internet
   if(!supa) return;
   try{
     const [forn,cli,prod,mot,vei]=await Promise.all([
@@ -488,23 +507,19 @@ async function carregarCadastros(){
       supa.from('motoristas').select('nome,placa').eq('ativo',true),
       supa.from('veiculos').select('placa,tipo,proprietario').eq('ativo',true),
     ]);
-    if(forn.data && forn.data.length){
-      D.origens=forn.data.map(f=>({nome:f.nome,cidade:f.cidade||'',uf:f.uf||'',cod:f.cod||'',
-        label: (f.nome+(f.cidade&&!f.nome.toUpperCase().includes((f.cidade||'').toUpperCase())?' - '+f.cidade:'')).toUpperCase(), cidadeNome:(f.cidade||'').toUpperCase()}));
-    }
-    if(cli.data && cli.data.length){
-      D.destinos=cli.data.map(c=>({nome:c.nome,cidade:c.cidade||'',uf:c.uf||'',cod:c.cod||'',
-        label: (c.nome+(c.cidade&&!c.nome.toUpperCase().includes((c.cidade||'').toUpperCase())?' '+c.cidade:'')).toUpperCase(), cidadeNome:(c.cidade||'').toUpperCase()}));
-    }
-    if(prod.data && prod.data.length){
-      D.produtos=prod.data.map(p=>p.nome);
-      D.unidadePorProduto={}; prod.data.forEach(p=>{ if(p.unidade) D.unidadePorProduto[p.nome]=p.unidade; });
-    }
-    if(mot.data && mot.data.length){ D.motoristas=mot.data.map(m=>({nome:m.nome,placa:m.placa||''})); }
+    const novo={};
+    const rotulo=(c,sep)=>(c.nome+(c.cidade&&!c.nome.toUpperCase().includes(c.cidade.toUpperCase())?sep+c.cidade:'')).toUpperCase();
+    const local=sep=>c=>({nome:c.nome,cidade:c.cidade||'',uf:c.uf||'',cod:c.cod||'',label:rotulo(c,sep),cidadeNome:(c.cidade||'').toUpperCase()});
+    if(forn.data && forn.data.length) novo.origens=forn.data.map(local(' - '));
+    if(cli.data && cli.data.length) novo.destinos=cli.data.map(local(' '));
+    if(prod.data && prod.data.length) novo.produtos=prod.data.map(p=>({nome:p.nome,unidade:p.unidade||''}));
+    if(mot.data && mot.data.length) novo.motoristas=mot.data.map(m=>({nome:m.nome,placa:m.placa||''}));
     if(vei.data && vei.data.length){
-      D.placas=vei.data.filter(v=>v.tipo==='cavalo').map(v=>v.placa);
-      D.carretas=vei.data.filter(v=>v.tipo==='carreta').map(v=>({placa:v.placa,prop:v.proprietario||''}));
+      novo.placas=vei.data.filter(v=>v.tipo==='cavalo').map(v=>({placa:v.placa}));
+      novo.carretas=vei.data.filter(v=>v.tipo==='carreta').map(v=>({placa:v.placa,prop:v.proprietario||''}));
     }
+    usarCadastros(novo);
+    if(Object.keys(novo).length) try{ localStorage.setItem('rom_cad',JSON.stringify(novo)); }catch(_){}
   }catch(e){ console.warn('Falha ao carregar cadastros do banco, usando lista local:', e); }
 }
 
@@ -559,7 +574,7 @@ function autocomplete(inputId, items, getLabel, getSub, onPick){
     });
     box.appendChild(list);
   }
-  function pick(idx){const it=filtered[idx];if(!it)return;input.value=getLabel(it);if(onPick)onPick(it);close();}
+  function pick(idx){const it=filtered[idx];if(!it)return;input.value=getLabel(it);if(onPick)onPick(it);close();input.blur();} // escolheu: fecha o teclado
   input.addEventListener('input',open); input.addEventListener('focus',open);
   input.addEventListener('blur',()=>setTimeout(close,160));
   input.addEventListener('keydown',e=>{
@@ -589,8 +604,8 @@ autocomplete('dolly', placaItems, it=>it.placa, ()=>'');
 autocomplete('motorista', D.motoristas, it=>it.nome, it=>it.placa?('Placa '+it.placa):'', it=>{if(it.placa && !$('placa').value)$('placa').value=it.placa;});
 
 /* Tela 2 */
-autocomplete('origem', D.origens, it=>it.label, it=>it.cod?('Cód. '+it.cod+' • '+it.cidade):it.cidade);
-autocomplete('destino', D.destinos, it=>it.label, it=>it.cod?('Cód. '+it.cod+' • '+it.cidade):it.cidade);
+autocomplete('origem', D.origens, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
+autocomplete('destino', D.destinos, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
 const selProd=$('produtoPrinc');
 selProd.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
 const UNID = D.unidadePorProduto || {};
@@ -615,12 +630,22 @@ ligarMascaraPeso($('qtdEntregue'));
 ligarMascaraPeso($('r_qtdEntregue'));
 
 /* produtos chips */
-D.produtos.forEach(p=>{
-  const l=document.createElement('label');l.className='chip';
-  l.innerHTML='<input type="checkbox" value="'+p+'"><span>'+p+'</span>';
-  l.querySelector('input').addEventListener('change',e=>l.classList.toggle('on',e.target.checked));
-  $('produtos').appendChild(l);
-});
+function montarProdutos(){
+  // refaz as opções mantendo o que já estava escolhido
+  const marcados=[...document.querySelectorAll('#produtos input:checked')].map(x=>x.value);
+  $('produtos').innerHTML='';
+  D.produtos.forEach(p=>{
+    const l=document.createElement('label'); l.className='chip';
+    l.innerHTML='<input type="checkbox" value="'+esc(p)+'"><span>'+esc(p)+'</span>';
+    l.querySelector('input').addEventListener('change',e=>l.classList.toggle('on',e.target.checked));
+    $('produtos').appendChild(l);
+  });
+  marcados.forEach(marcarProduto);
+  document.querySelectorAll('#produtoPrinc,.i-prod').forEach(sel=>{
+    const v=sel.value; sel.innerHTML='<option value="">Selecione</option>'+D.produtos.map(p=>'<option>'+esc(p)+'</option>').join(''); sel.value=v;
+  });
+}
+montarProdutos();
 function marcarProduto(p){
   document.querySelectorAll('#produtos .chip').forEach(c=>{const inp=c.querySelector('input');if(inp.value===p){inp.checked=true;c.classList.add('on');}});
 }
@@ -754,7 +779,7 @@ function acOn(input, items, getLabel, getSub, onPick){
     filtered=items.filter(it=>{const L=norm(getLabel(it));if(!q)return true;return L.includes(norm(q))||L.split(/[ \-\/]+/).some(w=>w.startsWith(norm(q)));});
     const nq=norm(q); filtered.sort((a,b)=>{const la=norm(getLabel(a)),lb=norm(getLabel(b));return (la.startsWith(nq)?0:1)-(lb.startsWith(nq)?0:1)||la.localeCompare(lb);});
     close(); if(!filtered.length)return; list=document.createElement('div');list.className='ac-list';
-    filtered.slice(0,30).forEach((it,idx)=>{const d=document.createElement('div');d.className='ac-item';let h=highlight(getLabel(it),q);if(getSub&&getSub(it))h+='<span class="sub">'+getSub(it)+'</span>';d.innerHTML=h;d.addEventListener('mousedown',e=>{e.preventDefault();input.value=getLabel(filtered[idx]);close();});list.appendChild(d);});
+    filtered.slice(0,30).forEach((it,idx)=>{const d=document.createElement('div');d.className='ac-item';let h=highlight(getLabel(it),q);if(getSub&&getSub(it))h+='<span class="sub">'+getSub(it)+'</span>';d.innerHTML=h;d.addEventListener('mousedown',e=>{e.preventDefault();input.value=getLabel(filtered[idx]);close();input.blur();});list.appendChild(d);});
     box.appendChild(list);
   }
   input.addEventListener('input',open);input.addEventListener('focus',open);input.addEventListener('blur',()=>setTimeout(close,160));
@@ -1010,6 +1035,34 @@ atualizarBadgeFila(0);
 window.addEventListener('online',()=>carregarProgramacao());
 setInterval(()=>{ if(!document.hidden && navigator.onLine) carregarProgramacao(); },60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) carregarProgramacao(); });
+
+/* ---------- campo sempre à vista com o teclado aberto ----------
+   Campo com lista vai para o topo (a lista aparece inteira embaixo); os outros ficam no meio. */
+(function(){
+  const vv=window.visualViewport; if(!vv) return;
+  let larg=0, cheia=0, t=null;
+  const digitavel=el=>el && el.matches && el.matches('input:not([type=date]):not([type=file]):not([type=checkbox])');
+  function ajustar(){
+    if(vv.width!==larg){ larg=vv.width; cheia=0; }          // girou o aparelho: mede de novo
+    cheia=Math.max(cheia,vv.height,digitavel(document.activeElement)?0:window.innerHeight);
+    const el=document.activeElement, aberto=digitavel(el) && cheia-vv.height>120;
+    document.body.classList.toggle('teclado',aberto);
+    if(!aberto) return;
+    const cab=document.querySelector('.cab').getBoundingClientRect();
+    const topo=Math.max(vv.offsetTop,cab.bottom)+10, base=vv.offsetTop+vv.height;
+    const caixa=(el.closest('.field')||el).getBoundingClientRect();
+    const comLista=!!el.closest('.ac');
+    const alvo=comLista ? topo : Math.max(topo,topo+(base-topo-caixa.height)/2);
+    window.scrollBy(0,caixa.top-alvo);
+    if(comLista) document.body.style.setProperty('--lista',Math.max(120,base-el.getBoundingClientRect().bottom-16)+'px');
+  }
+  // o teclado abre aos poucos: ajusta quando ele termina de subir
+  const agendar=ms=>{ clearTimeout(t); t=setTimeout(ajustar,ms); };
+  vv.addEventListener('resize',()=>agendar(90));
+  document.addEventListener('focusin',()=>agendar(120));
+  document.addEventListener('focusout',()=>agendar(120));
+  ajustar();
+})();
 
 /* fecha o teclado ao tocar fora de um campo (iOS não faz isso sozinho) */
 document.addEventListener('touchend',e=>{
