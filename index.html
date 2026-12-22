@@ -98,6 +98,17 @@
 
   .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:#111827;color:#fff;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:200;transition:opacity .25s,transform .25s;max-width:90%;text-align:center;opacity:0;pointer-events:none;visibility:hidden}
   .toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+  /* seletor de programação (quando a placa tem mais de uma viagem) */
+  .prog-overlay{position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:300;display:none;align-items:center;justify-content:center;padding:18px}
+  .prog-overlay.show{display:flex}
+  .prog-card{background:#fff;border-radius:16px;width:100%;max-width:440px;max-height:85vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .prog-head{font-size:19px;font-weight:800;color:var(--head)}
+  .prog-sub{font-size:14px;color:#6b7280;margin:4px 0 16px}
+  .prog-opcoes{display:flex;flex-direction:column;gap:10px}
+  .prog-op{text-align:left;background:#f7faef;border:1.5px solid var(--line2);border-radius:12px;padding:14px;cursor:pointer;width:100%}
+  .prog-op:active{background:#eef5d8;border-color:var(--accent)}
+  .prog-op .rota{font-size:16px;font-weight:700;color:var(--head)}
+  .prog-op .extra{font-size:13px;color:#6b7280;margin-top:3px}
 
   .screen{display:none}
   .screen.active{display:block;animation:fade .2s}
@@ -363,6 +374,13 @@
 <div class="navbtns" id="nav"></div>
 </div><!-- /appMotorista -->
 <div class="toast" id="toast"></div>
+<div class="prog-overlay" id="progOverlay">
+  <div class="prog-card">
+    <div class="prog-head">Qual viagem você está fazendo?</div>
+    <div class="prog-sub">Esta placa tem mais de uma programação hoje.</div>
+    <div class="prog-opcoes" id="progOpcoes"></div>
+  </div>
+</div>
 
 <script src="dados.js"></script>
 <script>
@@ -379,13 +397,32 @@ try{
 
 /* ===== Programação do dia ===== */
 let programacaoHoje = []; // linhas da programação de hoje
+// usa a última programação salva no aparelho (pra funcionar offline)
+function carregarProgramacaoLocal(){
+  try{
+    const salvo=JSON.parse(localStorage.getItem('rom_prog')||'null');
+    if(salvo && Array.isArray(salvo.linhas)){ programacaoHoje = salvo.linhas; return salvo; }
+  }catch(_){}
+  return null;
+}
 async function carregarProgramacao(){
-  if(!supa) return;
+  // 1) começa com a cópia local (abre rápido e funciona offline)
+  const local = carregarProgramacaoLocal();
+  if(!supa || !navigator.onLine){ return; } // sem internet: fica com a cópia local
+  // 2) tenta atualizar pela internet
   try{
     const hoje=new Date().toISOString().slice(0,10);
-    const {data}=await supa.from('programacao').select('*').eq('data_programacao',hoje);
-    programacaoHoje = data || [];
-  }catch(e){ console.warn('programação não carregou', e); programacaoHoje=[]; }
+    const {data,error}=await supa.from('programacao').select('*').eq('data_programacao',hoje);
+    if(error) throw error;
+    if(data){
+      programacaoHoje = data;
+      // salva a cópia no aparelho pra abrir offline depois
+      try{ localStorage.setItem('rom_prog', JSON.stringify({ data:hoje, linhas:data })); }catch(_){}
+    }
+  }catch(e){
+    console.warn('programação online falhou, usando cópia local', e);
+    // mantém a cópia local que já foi carregada acima
+  }
 }
 // normaliza placa pra comparar (sem espaço/traço, maiúsculo)
 function normPlaca(p){ return (p||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
@@ -405,13 +442,22 @@ function preencherDaProgramacao(r){
 }
 let progSelecionada = null;
 function escolherProgramacao(lista){
-  // monta um seletor simples (prompt com as rotas)
-  let msg='Esta placa tem mais de uma viagem hoje. Qual você está fazendo?\n\n';
-  lista.forEach((r,i)=>{ msg+=(i+1)+') '+(r.origem||'?')+'  →  '+(r.destino||r.cliente||'?')+'\n'; });
-  const esc=prompt(msg+'\nDigite o número:');
-  const idx=parseInt(esc,10)-1;
-  if(idx>=0 && idx<lista.length){ preencherDaProgramacao(lista[idx]); }
-  else { preencherDaProgramacao(lista[0]); }
+  // telinha de seleção com cards (funciona offline e no app instalado)
+  const ov=$('progOverlay'), box=$('progOpcoes');
+  box.innerHTML='';
+  lista.forEach((r)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.className='prog-op';
+    const destino = r.destino || r.cliente || '?';
+    const extras=[];
+    if(r.motorista) extras.push(r.motorista);
+    if(r.produto) extras.push(r.produto);
+    b.innerHTML='<div class="rota">'+(r.origem||'?')+' → '+destino+'</div>'+
+      (extras.length?'<div class="extra">'+extras.join(' · ')+'</div>':'');
+    b.addEventListener('click',()=>{ preencherDaProgramacao(r); ov.classList.remove('show'); });
+    box.appendChild(b);
+  });
+  ov.classList.add('show');
 }
 
 /* Puxa os cadastros do banco e atualiza as listas (origens, destinos, etc).
