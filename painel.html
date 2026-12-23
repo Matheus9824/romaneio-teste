@@ -744,17 +744,21 @@ function sugerirPlacas(r){
    Origem e destino: nome igual, ou o único que combina com o que foi escrito, entra com o nome do cadastro. O resto não passa. */
 const cad={origem:null,destino:null}; // null = ainda não carregou
 const limpo=t=>normTxt(t).replace(/[^A-Z0-9]+/g,' ').trim();
-function acharCad(tipo,txt){
-  const n=limpo(txt), l=cad[tipo]||[]; if(!n) return '';
+// os dois campos aceitam qualquer lugar cadastrado, em Origens ou em Destinos
+const todosLocais=()=>[...new Map([...(cad.origem||[]),...(cad.destino||[])].map(x=>[limpo(x.nome),x])).values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+function acharCad(tipo,txt,digitado){
+  const n=limpo(txt), l=todosLocais(); if(!n) return '';
   const igual=l.find(x=>limpo(x.nome)===n); if(igual) return igual.nome;
-  const ps=n.length>2?l.filter(x=>{ const L=' '+limpo(x.nome); return n.split(' ').every(w=>L.includes(' '+w)); }):[]; return ps.length===1?ps[0].nome:'';
+  const unico=xs=>{ const ps=n.length>2?xs.filter(x=>{ const L=' '+limpo(x.nome); return n.split(' ').every(w=>L.includes(' '+w)); }):[]; return ps.length===1?ps[0].nome:''; };
+  // nome abreviado vindo da planilha: procura primeiro na lista do próprio campo
+  return (!digitado && unico(cad[tipo]||[])) || unico(l);
 }
 async function conferirLocal(tipo,txt,antes){
   if(antes && limpo(antes)===limpo(txt)) return antes;
-  const n=acharCad(tipo,txt); if(n) return n;
-  await carregarListas(); return acharCad(tipo,txt); // pode ter sido cadastrado agora há pouco
+  const n=acharCad(tipo,txt,true); if(n) return n;
+  await carregarListas(); return acharCad(tipo,txt,true); // pode ter sido cadastrado agora há pouco
 }
-const msgFora=(tipo,txt)=>cad[tipo]?'"'+txt+'" não está cadastrado. Escolha na lista ou inclua em Cadastros, '+(tipo==='origem'?'Origens':'Destinos')+'.':'Não deu para conferir os cadastros. Verifique a internet e tente de novo.';
+const msgFora=(tipo,txt)=>cad[tipo]?'"'+txt+'" não está cadastrado. Escolha na lista ou inclua em Cadastros, em Origens ou Destinos.':'Não deu para conferir os cadastros. Verifique a internet e tente de novo.';
 const foraCad=(tipo,txt)=>!!txt && !!cad[tipo] && !acharCad(tipo,txt);
 // a planilha abrevia: "COMBIO" + "Mogi Guaçu/SP" vira o destino do cadastro com esse nome nessa cidade
 function destinoDaPlanilha(cliente,unidade){
@@ -876,7 +880,7 @@ function mudarCelula(r,x){
   const k=x.dataset.k, tr=x.closest('tr'); let novo=x.value.trim().toUpperCase();
   if(k==='placa' && normPlaca(novo)===normPlaca(r.placa)){ x.value=r.placa||''; return; }
   if(k==='origem' && novo && limpo(novo)!==limpo(r.origem)){
-    const n=acharCad('origem',novo);
+    const n=acharCad('origem',novo,true);
     if(!n){ x.value=r.origem||''; recusado={id:r.id,em:Date.now(),txt:novo}; avisar(msgFora('origem',novo),true); carregarListas(); return; }
     novo=n;
   }
@@ -1542,8 +1546,9 @@ async function carregarListas(){
   manMot=m.data||[];
   const por=(id,xs)=>{ $(id).innerHTML=[...new Set(xs)].map(x=>'<option value="'+esc(x).replace(/"/g,'&quot;')+'">').join(''); };
   const lista=(q,sep)=>[...new Map(q.data.map(x=>({nome:nome(x,sep),cid:normTxt(x.cidade).replace(/[^A-Z0-9]/g,'')})).map(x=>[limpo(x.nome),x])).values()];
-  if(!f.error){ cad.origem=lista(f,' - '); por('dlOrigens',cad.origem.map(x=>x.nome)); }
-  if(!c.error){ cad.destino=lista(c,' '); por('dlDestinos',cad.destino.map(x=>x.nome)); }
+  if(!f.error) cad.origem=lista(f,' - ');
+  if(!c.error) cad.destino=lista(c,' ');
+  ['dlOrigens','dlDestinos'].forEach(id=>por(id,todosLocais().map(x=>x.nome)));
   por('dlMotoristas',manMot.map(x=>x.nome)); por('dlPlacas',(v.data||[]).map(x=>x.placa));
   if(pxRegs.length) renderPx(); // os avisos de não cadastrado dependem destas listas
 }
