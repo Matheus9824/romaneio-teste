@@ -476,7 +476,9 @@ function mostrarProgramacao(alvo){
 function reaplicarProgramacao(){
   if(!$('placa') || !placaAplicada || passo===3 || normPlaca($('placa').value)!==placaAplicada || $('progOverlay').classList.contains('show')) return;
   if(!progSelecionada){ if(passo===1) mostrarProgramacao(placaAplicada); return; }
-  const nova=programacaoHoje.find(r=>r.id===progSelecionada.id);
+  const daPlaca=programacaoHoje.filter(r=>normPlaca(r.placa)===placaAplicada), mesma=daPlaca.filter(r=>r.origem===progSelecionada.origem);
+  // a viagem escolhida pode ter sido trocada pela linha da nota: segue nela quando não há dúvida
+  const nova=daPlaca.find(r=>r.id===progSelecionada.id) || (daPlaca.length===1?daPlaca[0]:mesma.length===1?mesma[0]:null);
   if(!nova || JSON.stringify(nova)===JSON.stringify(progSelecionada)) return;
   Object.keys(autoProg).forEach(id=>{ if($(id).value===autoProg[id]) $(id).value=''; });
   autoProg={};
