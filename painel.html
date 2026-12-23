@@ -257,6 +257,13 @@
     .modal-bg{padding:0} .modal{border-radius:0;min-height:100%} .modal-body{padding:18px 16px} .modal-top,.modal-pe{padding-left:16px;padding-right:16px}
     .login-wrap{justify-content:center;padding:20px}
   }
+  .qd{margin-bottom:26px}
+  .qd .lista-head{flex-wrap:wrap}
+  .qd .sit{display:inline-flex;align-items:center;gap:10px;font-weight:600;white-space:nowrap}
+  .qd .sit i{width:11px;height:11px;border-radius:50%;flex:none;background:#3f9a26}
+  .qd .sit.nao{color:var(--danger)} .qd .sit.nao i{background:#d92c1e;animation:pisca 1.2s ease-in-out infinite}
+  .qd-pe{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;color:var(--muted);font-size:14px}
+  @keyframes pisca{ 50%{opacity:.15} }
   @media(prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
 </head>
@@ -355,6 +362,12 @@
         </select>
       </div>
       <button class="btn btn-ghost" id="btnLimparF">Limpar filtros</button>
+    </div>
+
+    <div class="qd" id="qd" style="display:none">
+      <div class="lista-head"><h2>Programado x realizado</h2><span class="sub" id="qdSub"></span></div>
+      <div id="qdLista"></div>
+      <div class="qd-pe" id="qdPe"></div>
     </div>
 
     <div class="lista-head">
@@ -613,7 +626,7 @@ async function buscarNovidades(){
       aplicarFiltros(); carregarPx();
       if(novas.length) avisar(novas.length===1?'Viagem nova: romaneio '+(novas[0].n_controle||'')+', '+(novas[0].motorista||''):novas.length+' viagens novas');
     }
-    mostrarHora();
+    mostrarHora(); carregarQd();
   }catch(e){ console.warn('novidades',e); }
   finally{ buscando=false; if(buscarDeNovo){ buscarDeNovo=false; buscarNovidades(); } }
 }
@@ -626,7 +639,7 @@ function ligarAoVivo(){
       if(m.eventType==='DELETE'){ if(viagens.some(v=>v.id===m.old.id)) removerLocal(m.old.id); return; }
       clearTimeout(esperaT); esperaT=setTimeout(buscarNovidades,1200); // junta avisos seguidos
     })
-    .on('postgres_changes',{event:'*',schema:'public',table:'programacao'},()=>{ clearTimeout(pxT); pxT=setTimeout(carregarPx,1200); })
+    .on('postgres_changes',{event:'*',schema:'public',table:'programacao'},()=>{ clearTimeout(pxT); pxT=setTimeout(()=>{ carregarPx(); carregarQd(); },1200); })
     .subscribe();
   setInterval(buscarNovidades,30000);
   document.addEventListener('visibilitychange',buscarNovidades);
@@ -640,7 +653,7 @@ document.querySelectorAll('.aba').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.aba').forEach(x=>x.classList.toggle('on',x===b));
   $('vProg').style.display=b.dataset.v==='prog'?'':'none'; $('vViagens').style.display=b.dataset.v==='prog'?'none':'';
   window.scrollTo(0,0);
-  if(b.dataset.v==='prog'){ carregarPx(); carregarListas(); }
+  if(b.dataset.v==='prog'){ carregarPx(); carregarListas(); } else carregarQd();
 }));
 async function carregarPx(){
   if($('vProg').style.display==='none') return;
@@ -661,7 +674,7 @@ const cargaDaNota=(r,v)=>numNota(r.nf)&&(v.cargas||[]).find(c=>numNota(c.nf)===n
    1º pela nota (mesma placa, ou linha ainda sem placa). Duas notas na mesma viagem, uma por carreta, contam as duas;
    2º pela escolha do motorista no app;
    3º por mesma placa e mesmo dia de carregamento, preferindo o destino mais parecido. */
-function cruzar(regs, dia){
+function cruzar(regs, dia, todas=pxRegs){
   const usadas=new Set(), par=new Map();
   const ligar=(r,v)=>{ par.set(r.id,v); usadas.add(v.id); };
   const antigasPrimeiro=[...viagens].reverse();
@@ -670,7 +683,7 @@ function cruzar(regs, dia){
     const v=antigasPrimeiro.find(v=>cargaDaNota(r,v) && (placa ? normPlaca(v.placa)===placa : diaViagem(v)===dia));
     if(v) ligar(r,v);
   });
-  regs.forEach(r=>{ if(par.has(r.id)) return; const v=antigasPrimeiro.find(v=>v.programacao_id && (v.programacao_id===r.id || (pxRegs.find(x=>x.id===v.programacao_id)||{}).juntada_em===r.id) && !usadas.has(v.id)); if(v) ligar(r,v); });
+  regs.forEach(r=>{ if(par.has(r.id)) return; const v=antigasPrimeiro.find(v=>v.programacao_id && (v.programacao_id===r.id || (todas.find(x=>x.id===v.programacao_id)||{}).juntada_em===r.id) && !usadas.has(v.id)); if(v) ligar(r,v); });
   const pares=[];
   regs.filter(r=>!par.has(r.id) && normPlaca(r.placa)).forEach(r=>antigasPrimeiro.forEach(v=>{
     if(!usadas.has(v.id) && diaViagem(v)===dia && normPlaca(v.placa)===normPlaca(r.placa))
@@ -938,6 +951,71 @@ $('xmlArq').addEventListener('change',e=>{ if(e.target.files.length) importarXml
   (async()=>{ if(pl){ await importarPlanilha(pl,$('pxData').value); } if(xs.length) await importarXml(xs); if(!pl&&!xs.length) avisar('Arraste a planilha (.xlsx) ou as notas (.xml).'); })();
 }));
 
+/* ---------- PROGRAMADO x REALIZADO NA TELA DE VIAGENS ----------
+   Todas as cargas programadas no período do filtro: verde = o motorista já apontou, vermelho piscando = ainda não. */
+let qdRegs=[], qdChave='', qdErro='', qdTudo=false, qdDados=[];
+const somaDias=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+function periodoQd(){
+  const hoje=hojeLocal(); let de=$('fDe').value, ate=$('fAte').value;
+  if(!de && !ate) de=ate=hoje; else if(!ate) ate=de>hoje?de:hoje; else if(!de) de=ate;
+  const min=somaDias(ate,-30); if(de<min) de=min; // no máximo 31 dias de uma vez
+  return {de,ate};
+}
+function atualizarQd(){ const p=periodoQd(); if(p.de+p.ate!==qdChave) carregarQd(); else renderQd(); }
+async function carregarQd(){
+  if(!supa || $('vViagens').style.display==='none') return;
+  const {de,ate}=periodoQd(), ch=de+ate;
+  if(ch!==qdChave){ qdChave=ch; qdRegs=null; qdTudo=false; }
+  let todos=[], erro='';
+  for(let i=0;;i+=1000){
+    const {data,error}=await supa.from('programacao').select('*').gte('data_programacao',de).lte('data_programacao',ate).order('data_programacao').order('id').range(i,i+999);
+    if(error){ erro=error.message; break; }
+    todos=todos.concat(data); if(data.length<1000) break;
+  }
+  if(ch!==qdChave) return; // mudou o filtro enquanto carregava
+  if(erro && qdRegs) return; // falhou só a atualização: mantém o que já está na tela
+  qdErro=erro; qdRegs=erro?null:todos; renderQd();
+}
+function renderQd(){
+  const {de,ate}=periodoQd(), periodo=de===ate?dataBR(de):dataBR(de)+' a '+dataBR(ate);
+  if(!qdRegs){ if(qdErro){ $('qd').style.display=''; $('qdSub').textContent=periodo; $('qdLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(qdErro)+'</div>'; $('qdPe').innerHTML=''; } return; }
+  $('qd').style.display='';
+  let itens=[], repetidas=0;
+  [...new Set(qdRegs.map(r=>String(r.data_programacao).slice(0,10)))].forEach(dia=>{
+    const doDia=qdRegs.filter(r=>String(r.data_programacao).slice(0,10)===dia);
+    let ls=cruzar(doDia.filter(r=>!r.juntada_em),dia,doDia).filter(x=>x.r);
+    // nota sem placa e linha da planilha sem nota são a mesma viagem: mostra só a da planilha
+    const semNota=ls.filter(x=>!x.v && daPlanilhaLivre(x.r)).map(x=>x.r);
+    const semPlaca=ls.filter(x=>!x.v && x.r.nota_id && !x.r.placa);
+    const perto=x=>Math.max(...semNota.map(p=>parecidas(x.r,p)));
+    const tirar=new Set(semNota.length?semPlaca.sort((a,b)=>perto(b)-perto(a)).slice(0,semNota.length):[]);
+    repetidas+=tirar.size; itens=itens.concat(ls.filter(x=>!tirar.has(x)).map(x=>({...x,dia})));
+  });
+  const q=normTxt($('fBusca').value).trim();
+  if(q) itens=itens.filter(({r,v})=>normTxt([r.placa,r.motorista,r.nf,r.origem,r.destino,r.cliente,v&&v.n_controle,v&&v.motorista].join(' ')).includes(q));
+  const faltam=itens.filter(x=>!x.v), feitas=itens.filter(x=>x.v);
+  $('qdSub').textContent=periodo+(itens.length?': '+plural(feitas.length,'apontada','apontadas')+' de '+itens.length+(faltam.length?', '+plural(faltam.length,'falta','faltam'):''):'');
+  // as que faltam aparecem sempre; as apontadas ficam recolhidas quando a lista é longa
+  const cabem=qdTudo?feitas.length:Math.max(3,10-faltam.length), escondidas=Math.max(0,feitas.length-cabem);
+  qdDados=faltam.concat(feitas.slice(0,cabem));
+  const varios=de!==ate;
+  $('qdLista').innerHTML=!qdDados.length?'<div class="vazio">'+(q?'Nenhuma carga programada com essa busca.':'Nada programado '+(varios?'neste período.':'neste dia.'))+'</div>':
+    '<div class="tab"><table><thead><tr><th>Situação</th>'+(varios?'<th>Dia</th>':'')+'<th>Placa</th><th>Motorista</th><th>Trajeto</th><th>Nota</th><th>Romaneio</th></tr></thead><tbody>'+
+    qdDados.map((x,i)=>{ const {r,v}=x, c=v&&cargaDaNota(r,v);
+      return '<tr'+(v?' data-i="'+i+'" tabindex="0"':'')+'><td data-l="Situação"><span class="sit'+(v?'':' nao')+'"><i></i>'+(v?'Apontada':'Não apontada')+'</span></td>'+
+        (varios?'<td data-l="Dia">'+dataBR(x.dia)+'</td>':'')+
+        '<td data-l="Placa" class="nw"><b>'+esc(r.placa||(v&&v.placa)||'Sem placa')+'</b></td><td data-l="Motorista">'+esc(r.motorista||(v&&v.motorista)||'-')+'</td>'+
+        '<td class="rota-cell">'+rotaHtml(r.origem||(v&&v.origem),r.destino||r.cliente)+'</td>'+
+        '<td data-l="Nota">'+esc(r.nf||(v&&v.nf)||'-')+'</td><td data-l="Romaneio">'+esc((c&&c.romaneio)||(v&&v.n_controle)||'-')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  $('qdPe').innerHTML=(escondidas?'<button class="btn btn-ghost" id="qdMais">Mostrar mais '+plural(escondidas,'apontada','apontadas')+'</button>':'')+
+    (repetidas?'<span>'+plural(repetidas,'nota ainda sem placa não aparece','notas ainda sem placa não aparecem')+' aqui para não contar em dobro com a planilha. Coloque a placa na aba Programação.</span>':'');
+  if(escondidas) $('qdMais').addEventListener('click',()=>{ qdTudo=true; renderQd(); });
+  $('qdLista').querySelectorAll('tr[data-i]').forEach(tr=>{
+    tr.addEventListener('click',()=>abrirDetalhe(qdDados[+tr.dataset.i].v));
+    tr.addEventListener('keydown',e=>{ if(e.key==='Enter') tr.click(); });
+  });
+}
+
 /* ---------- KPIs (sempre de acordo com o filtro aplicado) ---------- */
 function renderKpis(lista){
   const base = Array.isArray(lista) ? lista : viagens;
@@ -976,7 +1054,7 @@ function aplicarFiltroPadrao(){
 }
 
 function aplicarFiltros(){
-  contarRepetidas();
+  contarRepetidas(); atualizarQd();
   const q=($('fBusca').value||'').toLowerCase().trim();
   const de=$('fDe').value, ate=$('fAte').value, st=$('fStatus').value;
   filtradas=viagens.filter(v=>{
