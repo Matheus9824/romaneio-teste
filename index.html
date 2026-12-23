@@ -66,6 +66,7 @@
   input[type=date]{text-align:left;-webkit-appearance:none;appearance:none}
   input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
   input.travado{color:#4d5644;background:#eef0ea;border-radius:0 13px 0 0}
+  #destino.travado{border-radius:0}
   input.travado:focus{box-shadow:none}
   input.err{box-shadow:inset 0 0 0 2px var(--err);background:#fdf3f1}
   .row2{display:grid;grid-template-columns:1fr 66px}
@@ -485,13 +486,16 @@ function reaplicarProgramacao(){
   travarNota();
   if(passo===2) preencherCarga();
 }
-// nota que veio da programação fica travada; sem nota programada, o motorista digita
+// nota que veio da programação fica travada, junto com o destino; sem nota programada, o motorista digita
 function travarNota(){
   const trava=!!autoProg.nf && $('nf').value===autoProg.nf;
   ['nf','r_nf'].forEach(id=>{
     $(id).readOnly=trava; $(id).classList.toggle('travado',trava);
     $(id).parentElement.querySelector('.nota-prog').style.display=trava?'':'none';
   });
+  // com nota, o destino é o da nota: trava junto
+  const d=$('destino'), td=trava && !!autoProg.destino && d.value===autoProg.destino;
+  d.readOnly=td; d.classList.toggle('travado',td);
 }
 // nota, origem e destino da programação entram na tela da carga (o motorista pode corrigir)
 function preencherCarga(){
@@ -520,9 +524,17 @@ function escolherProgramacao(lista){
 }
 
 /* Troca o conteúdo das listas que os campos já estão usando */
+/* origem e destino usam a mesma lista: todo lugar cadastrado, em ordem alfabética, sem repetir */
+const locais=[];
+function juntarLocais(){
+  const chave=t=>norm(t).replace(/[^A-Z0-9]+/g,' ').trim(), m=new Map();
+  D.origens.concat(D.destinos).forEach(x=>{ const k=chave(x.label); if(k && !m.has(k)) m.set(k,x); });
+  locais.splice(0,locais.length,...[...m.values()].sort((a,b)=>a.label.localeCompare(b.label,'pt-BR')));
+}
+juntarLocais();
 function usarCadastros(n){
   const troca=(lista,itens)=>{ if(itens && itens.length) lista.splice(0,lista.length,...itens); };
-  troca(D.origens,n.origens); troca(D.destinos,n.destinos); troca(D.motoristas,n.motoristas);
+  troca(D.origens,n.origens); troca(D.destinos,n.destinos); troca(D.motoristas,n.motoristas); juntarLocais();
   troca(placaItems,n.placas); troca(carretaItems,n.carretas);
   if(n.dollys) dollyItems.splice(0,dollyItems.length,...n.dollys); // pode ficar vazia
   if(n.produtos && n.produtos.length){
@@ -608,7 +620,7 @@ function soCadastrado(input,itens,tipo){
   input.addEventListener('focus',()=>{ antes=input.value; if(input.dataset.recusado) carregarCadastros(); }); // o escritório pode ter acabado de cadastrar
   input.addEventListener('input',()=>{ delete input.dataset.recusado; input.classList.remove('err'); });
   input.addEventListener('blur',()=>{
-    const v=input.value.trim(); if(!v || !itens.length) return;
+    const v=input.value.trim(); if(!v || !itens.length || input.readOnly) return;
     const p=progSelecionada, prog=p?(tipo==='origem'?p.origem:destinoProg(p)):'';
     const vale=acharCad(itens,v) || [antes,prog].find(x=>x && limpo(x)===limpo(v));
     if(vale){ input.value=vale; return; }
@@ -634,13 +646,14 @@ function autocomplete(inputId, items, getLabel, getSub, onPick){
   const box=input.closest('.ac'); let list=null, sel=-1, filtered=[];
   function close(){if(list){list.remove();list=null;}sel=-1;}
   function open(todos){
+    if(input.readOnly) return;
     const q=todos===true?'':input.value.trim();
     filtered=items.filter(it=>{const L=norm(getLabel(it));return temPalavras(L,q);});
     const nq=norm(q);
     filtered.sort((a,b)=>{const la=norm(getLabel(a)),lb=norm(getLabel(b));return (la.startsWith(nq)?0:1)-(lb.startsWith(nq)?0:1)||la.localeCompare(lb);});
     close(); if(!filtered.length)return;
     list=document.createElement('div');list.className='ac-list';
-    filtered.slice(0,40).forEach((it,idx)=>{
+    filtered.slice(0,400).forEach((it,idx)=>{
       const d=document.createElement('div');d.className='ac-item';
       let h=highlight(getLabel(it),q); if(getSub&&getSub(it))h+='<span class="sub">'+getSub(it)+'</span>';
       d.innerHTML=h; d.addEventListener('mousedown',e=>{e.preventDefault();pick(idx);}); list.appendChild(d);
@@ -648,7 +661,7 @@ function autocomplete(inputId, items, getLabel, getSub, onPick){
     box.appendChild(list);
   }
   function pick(idx){const it=filtered[idx];if(!it)return;input.value=getLabel(it);if(onPick)onPick(it);close();input.blur();} // escolheu: fecha o teclado
-  input.addEventListener('input',open); input.addEventListener('focus',()=>{ open(true); setTimeout(()=>{ if(document.activeElement===input) input.select(); },0); });
+  input.addEventListener('input',open); input.addEventListener('focus',()=>{ open(true); setTimeout(()=>{ if(document.activeElement===input && !input.readOnly) input.select(); },0); });
   input.addEventListener('blur',()=>setTimeout(close,160));
   input.addEventListener('keydown',e=>{
     if(!list)return; const its=list.querySelectorAll('.ac-item');
@@ -678,9 +691,9 @@ autocomplete('dolly', dollyItems, it=>it.placa, ()=>'Dolly'); // só os cadastra
 autocomplete('motorista', D.motoristas, it=>it.nome, it=>it.placa?('Placa '+it.placa):'', it=>{if(it.placa && !$('placa').value)$('placa').value=it.placa;});
 
 /* Tela 2 */
-autocomplete('origem', D.origens, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
-autocomplete('destino', D.destinos, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
-soCadastrado($('origem'),D.origens,'origem'); soCadastrado($('destino'),D.destinos,'destino');
+autocomplete('origem', locais, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
+autocomplete('destino', locais, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
+soCadastrado($('origem'),locais,'origem'); soCadastrado($('destino'),locais,'destino');
 const selProd=$('produtoPrinc');
 selProd.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
 /* As outras carretas já vêm com produto, origem e destino da primeira e acompanham se ela mudar.
@@ -696,9 +709,9 @@ function acompanharPrimeira(){
 ['input','change','focusout'].forEach(ev=>$('scCarga').addEventListener(ev,e=>{ if(['produtoPrinc','origem','destino'].includes(e.target.id)) acompanharPrimeira(); }));
 
 /* Tela 3 */
-autocomplete('r_origem', D.origens, it=>it.label, it=>it.cidade);
-autocomplete('r_destino', D.destinos, it=>it.label, it=>it.cidade);
-soCadastrado($('r_origem'),D.origens,'origem'); soCadastrado($('r_destino'),D.destinos,'destino');
+autocomplete('r_origem', locais, it=>it.label, it=>it.cidade);
+autocomplete('r_destino', locais, it=>it.label, it=>it.cidade);
+soCadastrado($('r_origem'),locais,'origem'); soCadastrado($('r_destino'),locais,'destino');
 autocomplete('r_motorista', D.motoristas, it=>it.nome, it=>it.placa?('Placa '+it.placa):'');
 autocomplete('r_placa', placaItems, it=>it.placa, ()=>'Cavalo', it=>{
   const m=D.motoristas.find(mm=>mm.placa===it.placa); if(m) $('r_motorista').value=m.nome;
@@ -855,9 +868,9 @@ function addInsercao(){
   ligarMascaraPeso(div.querySelector('.i-peso')); // peso da inserção com vírgula automática
   // autocomplete nos campos internos
   const oIn=div.querySelector('.i-origem'), dIn=div.querySelector('.i-destino');
-  acOn(oIn, D.origens, it=>it.label, it=>it.cidade);
-  acOn(dIn, D.destinos, it=>it.label, it=>it.cidade);
-  soCadastrado(oIn,D.origens,'origem'); soCadastrado(dIn,D.destinos,'destino');
+  acOn(oIn, locais, it=>it.label, it=>it.cidade);
+  acOn(dIn, locais, it=>it.label, it=>it.cidade);
+  soCadastrado(oIn,locais,'origem'); soCadastrado(dIn,locais,'destino');
   div.querySelector('.ins-del').addEventListener('click',()=>{div.remove();renumerarIns();});
 }
 function renumerarIns(){
@@ -869,14 +882,15 @@ function acOn(input, items, getLabel, getSub, onPick){
   const box=input.closest('.ac'); let list=null,sel=-1,filtered=[];
   function close(){if(list){list.remove();list=null;}sel=-1;}
   function open(todos){
+    if(input.readOnly) return;
     const q=todos===true?'':input.value.trim();
     filtered=items.filter(it=>{const L=norm(getLabel(it));return temPalavras(L,q);});
     const nq=norm(q); filtered.sort((a,b)=>{const la=norm(getLabel(a)),lb=norm(getLabel(b));return (la.startsWith(nq)?0:1)-(lb.startsWith(nq)?0:1)||la.localeCompare(lb);});
     close(); if(!filtered.length)return; list=document.createElement('div');list.className='ac-list';
-    filtered.slice(0,30).forEach((it,idx)=>{const d=document.createElement('div');d.className='ac-item';let h=highlight(getLabel(it),q);if(getSub&&getSub(it))h+='<span class="sub">'+getSub(it)+'</span>';d.innerHTML=h;d.addEventListener('mousedown',e=>{e.preventDefault();input.value=getLabel(filtered[idx]);close();input.blur();});list.appendChild(d);});
+    filtered.slice(0,400).forEach((it,idx)=>{const d=document.createElement('div');d.className='ac-item';let h=highlight(getLabel(it),q);if(getSub&&getSub(it))h+='<span class="sub">'+getSub(it)+'</span>';d.innerHTML=h;d.addEventListener('mousedown',e=>{e.preventDefault();input.value=getLabel(filtered[idx]);close();input.blur();});list.appendChild(d);});
     box.appendChild(list);
   }
-  input.addEventListener('input',open);input.addEventListener('focus',()=>{ open(true); setTimeout(()=>{ if(document.activeElement===input) input.select(); },0); });input.addEventListener('blur',()=>setTimeout(close,160));
+  input.addEventListener('input',open);input.addEventListener('focus',()=>{ open(true); setTimeout(()=>{ if(document.activeElement===input && !input.readOnly) input.select(); },0); });input.addEventListener('blur',()=>setTimeout(close,160));
 }
 $('btnAddIns').addEventListener('click',addInsercao);
 
@@ -1134,6 +1148,7 @@ function atualizarBadgeFila(qtd){
 }
 window.atualizarBadgeFila = atualizarBadgeFila;
 $('nf').addEventListener('click',()=>{ if($('nf').readOnly) toast('Nota da programação. Se estiver errada, avise o programador.',4000); });
+$('destino').addEventListener('click',()=>{ if($('destino').readOnly) toast('Destino da nota. Se estiver errado, avise o programador.',4000); });
 $('hojeTxt').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
 function atualizarRede(){
   if(window.FilaOffline) window.FilaOffline.contar().then(atualizarBadgeFila).catch(()=>atualizarBadgeFila(0));
