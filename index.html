@@ -6,65 +6,87 @@
 <title>HBJ Biomassa · Romaneio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#f3f5f1; --card:#fff; --ink:#18200f; --muted:#5c6652;
     --line:#cbd2c2; --line2:#e4e8de; --accent:#35601f; --accentdark:#284a17;
-    --head:#1d2b13; --lime:#b4d03a; --soft:#eef4e6; --err:#b42318; --warn:#8a5a00;
+    --placa:#1f4f9e; --head:#1d2b13; --lime:#b4d03a; --soft:#eef4e6; --err:#b42318; --warn:#8a5a00;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;height:100%;overflow:hidden}
   #appMotorista{height:100%;display:flex;flex-direction:column}
   .rola{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Barlow',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
   button{font-family:inherit}
   button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(53,96,31,.35);outline-offset:2px}
   .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
   /* cabeçalho */
   .cab{flex:none;position:relative;z-index:60;background:var(--head);color:#fff}
-  .cab-in{max-width:760px;margin:0 auto;padding:12px 16px}
-  .topbar{display:flex;align-items:center;gap:12px}
-  .marca{width:42px;height:42px;flex:none;border-radius:10px;background:#fff url(icon-512.png) -15px -5px/72px 72px no-repeat}
+  .cab-in{max-width:760px;margin:0 auto;padding:12px 16px 0}
+  .topbar{display:flex;align-items:center;gap:12px;padding-bottom:12px}
+  .marca{width:40px;height:40px;flex:none;border-radius:10px;background:#fff url(icon-512.png) -14px -5px/68px 68px no-repeat}
   .topbar-txt{flex:1;min-width:0}
-  .topbar h1{font-size:17px;line-height:1.25;margin:0;font-weight:700;letter-spacing:-.2px}
-  .topbar-txt span{display:block;font-size:13px;color:#c5cfb8}
-  .rede{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#e6ecdd;white-space:nowrap}
+  .topbar h1{font-size:19px;line-height:1.2;margin:0;font-weight:700}
+  .topbar-txt span{display:block;font-size:14px;color:#c5cfb8}
+  .rede{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:#e6ecdd;white-space:nowrap}
   .rede i{width:8px;height:8px;border-radius:50%;background:var(--lime)}
   .rede.off i,.rede.fila i{background:#f0b43c}
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
-  .step{border-top:3px solid #46563a;padding-top:6px;font-size:13px;font-weight:500;color:#a9b59b}
-  .step.done{border-color:var(--lime);color:#d6dfca}
-  .step.active{border-color:var(--lime);color:#fff;font-weight:700}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);margin:0 -16px;border-top:1px solid #34452a}
+  .step{position:relative;padding:10px 4px 11px;font-size:15px;font-weight:500;color:#93a184;text-align:center}
+  .step.done{color:#d6dfca}
+  .step.active{color:#fff;font-weight:700}
+  .step.active::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--lime)}
+  .step.done::before{content:"";display:inline-block;width:6px;height:11px;margin-right:9px;border:solid var(--lime);border-width:0 2px 2px 0;transform:rotate(42deg)}
 
   /* seções */
-  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 24px}
-  .card{margin-bottom:26px}
-  .section-title{font-size:18px;font-weight:700;letter-spacing:-.2px;margin:0 0 10px}
-  .pad{background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:18px 16px}
-  .big-note{font-size:14px;color:var(--muted);margin-bottom:16px}
+  .wrap{max-width:760px;margin:0 auto;padding:22px 16px 28px}
+  .card{margin-bottom:28px}
+  .tit{margin:0 0 20px} .tit h2{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.4px;margin:0} .tit p{margin:4px 0 0;font-size:16px;color:var(--muted)}
+  .tit p::first-letter{text-transform:uppercase}
+  .section-title{font-size:19px;font-weight:700;line-height:1.3;margin:0 0 10px}
+  .sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px} .sec span{font-size:15px;color:var(--muted)}
+  .pad{background:var(--card);border:1px solid var(--line);border-radius:14px}
+  .int{padding:18px 16px}
+  .big-note{font-size:15px;color:var(--muted);margin:-4px 0 12px}
   .big-note b{color:var(--ink);font-weight:600}
 
-  /* campos */
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px}
-  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  /* campos: um painel só, com o nome dentro de cada linha */
+  .grid{display:grid;grid-template-columns:1fr 1fr}
+  .field{position:relative;min-width:0;border-top:1px solid var(--line2)}
   .field.full{grid-column:1/-1}
-  label{font-size:14px;font-weight:600;color:var(--ink)}
-  label .req{color:var(--err)}
-  input,select{font-family:inherit;font-size:17px;min-height:52px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
-  input::placeholder{color:#7b8570;text-transform:none}
-  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.16)}
-  input[type=date]{text-align:left;-webkit-appearance:none;appearance:none;display:block}
+  .field.dir{border-left:1px solid var(--line2)}
+  .grid>.field:first-child,.grid>.field:first-child+.dir{border-top:none}
+  .field>label{position:absolute;z-index:2;left:16px;right:8px;top:11px;font-size:14px;line-height:1.2;font-weight:500;color:var(--muted);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  label .req,.req{color:var(--err)}
+  input,select{font-family:inherit;font-size:18px;font-weight:600;min-height:68px;padding:30px 16px 11px;border:none;border-radius:13px;background:transparent;color:var(--ink);width:100%;margin:0;display:block}
+  input::placeholder{color:#7b8570;font-weight:400;text-transform:none}
+  input:focus,select:focus,input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+  input[type=date]{text-align:left;-webkit-appearance:none;appearance:none}
   input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
-  input.travado{background:#e9ece5;border-color:var(--line2);color:#4d5644;font-weight:600}
-  input.travado:focus{border-color:var(--line2);box-shadow:none}
-  input.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(180,35,24,.14)}
-  .row2{display:grid;grid-template-columns:1fr 84px;gap:8px}
-  .hint{font-size:13px;color:var(--muted)}
+  input.travado{color:#4d5644;background:#eef0ea;border-radius:0 13px 0 0}
+  input.travado:focus{box-shadow:none}
+  input.err{box-shadow:inset 0 0 0 2px var(--err);background:#fdf3f1}
+  .row2{display:grid;grid-template-columns:1fr 66px}
+  .hint{font-size:14px;line-height:1.35;color:var(--muted);padding:0 16px 13px}
   .aviso-destino b{color:var(--warn);font-weight:600}
-  #placa{font-size:24px;font-weight:700;letter-spacing:1.5px;min-height:64px}
-  #placa::placeholder{font-size:17px;font-weight:400;letter-spacing:0}
+
+  /* placa */
+  .placa-campo{position:relative;margin-bottom:16px}
+  .placa-campo>label{display:block;font-size:16px;font-weight:600;margin-bottom:8px}
+  .placa-campo::after{content:"";position:absolute;left:2px;right:2px;top:34px;height:9px;border-radius:11px 11px 0 0;background:var(--placa);pointer-events:none}
+  #placa{font-family:'Barlow Condensed','Barlow',sans-serif;font-size:44px;line-height:1;font-weight:700;letter-spacing:3px;text-align:center;height:88px;padding:16px 12px 6px;background:#fff;border:2px solid var(--ink);border-radius:13px}
+  #placa::placeholder{font-family:'Barlow',sans-serif;font-size:19px;font-weight:400;letter-spacing:0;line-height:52px}
+  #placa:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.18)}
+  #placa.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(180,35,24,.14)}
+  .placas{display:flex;flex-wrap:wrap;gap:12px 14px}
+  .placa-m{display:block} .placa-m small{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+  .placa-m b{display:block;font-family:'Barlow Condensed','Barlow',sans-serif;font-size:21px;line-height:1;font-weight:700;letter-spacing:1px;padding:8px 9px 5px;border:1.5px solid var(--ink);border-top:5px solid var(--placa);border-radius:6px;background:#fff}
+  .comp{grid-template-columns:repeat(3,1fr)}
+  .comp .field{border-top:none} .comp .field+.field{border-left:1px solid var(--line2)}
+  .comp label{left:12px} .comp input{padding-left:12px;padding-right:6px;font-size:18px;letter-spacing:.2px}
+  .comp .ac-list{right:auto;width:max(100%,190px)} .comp .field:nth-child(2) .ac-list{left:50%;transform:translateX(-50%)} .comp .field:last-child .ac-list{left:auto;right:0}
 
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:15px;font-weight:500;cursor:pointer;background:#fff;user-select:none}
@@ -72,39 +94,39 @@
   .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 
   .ac{position:relative}
-  .ac-list{position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:8px;max-height:280px;overflow:auto;box-shadow:0 12px 28px rgba(24,32,15,.16)}
-  .ac-item{padding:13px 14px;font-size:16px;cursor:pointer;border-bottom:1px solid var(--line2)}
+  .ac-list{position:absolute;z-index:40;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 12px 28px rgba(24,32,15,.16)}
+  .ac-item{padding:13px 16px;font-size:17px;font-weight:500;cursor:pointer;border-bottom:1px solid var(--line2)}
   .ac-item:last-child{border-bottom:none}
   .ac-item:hover,.ac-item.sel{background:var(--soft)}
-  .ac-item .sub{font-size:13px;color:var(--muted);display:block}
+  .ac-item .sub{font-size:14px;font-weight:400;color:var(--muted);display:block}
   .ac-item mark{background:none;color:var(--accent);font-weight:700}
 
   /* trajeto: origem ligada ao destino */
-  .rota{position:relative;display:grid;gap:12px;padding-left:24px;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .rota{position:relative;display:grid;gap:12px;padding-left:24px;font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
   .rota span{position:relative;display:block}
   .rota span::before{content:"";position:absolute;left:-23px;top:5px;width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);background:#fff;z-index:1}
   .rota span:last-child::before{background:var(--accent)}
   .rota span:first-child::after{content:"";position:absolute;left:-19px;top:14px;height:100%;width:2px;background:#a9bd97}
-  .prog-aviso{margin-top:18px;padding-top:18px;border-top:1px solid var(--line2)}
-  .prog-aviso p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+  .prog-aviso{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .prog-aviso p{margin:0 0 12px;font-size:15px;color:var(--muted)}
   .prog-aviso:empty{display:none}
 
   /* cargas */
-  .ins-item{border-top:1px solid var(--line2);padding:18px 0}
-  .ins-item:first-child{border-top:none;padding-top:0}
-  .ins-item:last-child{padding-bottom:0}
-  #insLista:not(:empty){margin-bottom:18px}
-  .ins-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-  .ins-item .tag{font-size:16px;font-weight:700}
-  .ins-del,.ins-edit{background:none;border:none;min-height:44px;padding:0 4px;font-size:15px;font-weight:600;cursor:pointer;color:var(--accent)}
+  .ins-item{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+  .ins-top{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;border-bottom:1px solid var(--line2)}
+  .tag{font-size:17px;font-weight:700}
+  .ins-del,.ins-edit{background:none;border:none;min-height:44px;padding:0 2px 0 14px;font-size:16px;font-weight:600;cursor:pointer;color:var(--accent)}
   .ins-del{color:var(--err)}
-  .dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px 16px;margin:16px 0 0}
-  .dados dt{font-size:13px;color:var(--muted)}
-  .dados dd{margin:0;font-size:16px;font-weight:600}
+  .res{padding:8px 16px 18px;border-top:1px solid var(--line2)} .res:first-child{border-top:none}
+  .res-top{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-bottom:4px}
+  .dados{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:16px 0 0}
+  .dados dt{font-size:14px;color:var(--muted)}
+  .dados dd{margin:0;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+  .dados .larga{grid-column:1/-1}
 
   /* botões */
-  .btn,.btn-add,.foto-btn,.btn-finalizar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;border-radius:10px;padding:12px 18px;font-size:17px;font-weight:600;cursor:pointer;border:1px solid transparent}
-  .btn-add,.foto-btn{width:100%;background:#fff;color:var(--accent);border-color:var(--accent)}
+  .btn,.btn-add,.foto-btn,.btn-finalizar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;border-radius:12px;padding:12px 18px;font-size:18px;font-weight:600;cursor:pointer;border:1px solid transparent}
+  .btn-add,.foto-btn{width:100%;background:#fff;color:var(--accent);border-color:var(--line)}
   .btn-add:active,.foto-btn:active,.btn-ghost:active{background:var(--soft)}
   .btn-primary,.btn-finalizar{flex:1;background:var(--accent);color:#fff}
   .btn-primary:active,.btn-finalizar:active{background:var(--accentdark)}
@@ -114,76 +136,80 @@
   .navbtns:empty{display:none}
 
   /* quilometragem */
-  .km-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:end}
-  .km-in{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-  .km-total span{display:block;font-size:14px;color:var(--muted)}
-  .km-total b{display:block;font-size:26px;line-height:52px;font-variant-numeric:tabular-nums}
+  .km-grid{display:grid;grid-template-columns:1fr 1fr}
+  .km-in{font-size:22px;font-variant-numeric:tabular-nums}
+  .km-grid .field{border-top:none} .km-grid .field+.field{border-left:1px solid var(--line2)}
+  .km-total{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-top:1px solid var(--line2)}
+  .km-total span{font-size:16px;color:var(--muted)}
+  .km-total b{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
 
-  /* fotos */
-  .foto-group{padding:18px 0;border-top:1px solid var(--line2)}
-  .foto-group:first-child{border-top:none;padding-top:0}
-  .foto-group:last-child{padding-bottom:0}
-  .foto-carga{font-size:16px;font-weight:700;margin:0 0 4px}
-  .doc{padding:16px 0;border-top:1px solid var(--line2)}
-  .foto-carga+.doc{border-top:none}
-  .doc:last-child{padding-bottom:0}
-  .foto-cap b{font-weight:600} .foto-cap .req{color:var(--err);font-style:normal}
+  /* fotos: um espaço para cada documento, lado a lado */
+  .foto-group{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;border-top:1px solid var(--line2)}
+  .foto-group:first-child{border-top:none}
+  .foto-carga{grid-column:1/-1;font-size:17px;font-weight:700}
+  .doc{display:flex;flex-direction:column;min-width:0}
+  .foto-cap{font-size:16px;line-height:1.3;margin-bottom:8px}
+  .foto-cap b{display:block;font-weight:600;white-space:nowrap} .foto-cap .req{font-style:normal}
+  .foto-cap span{font-size:15px;color:var(--muted)}
   .foto-cap span.ok{color:var(--accent);font-weight:600}
   .foto-cap span.falta{color:var(--warn);font-weight:600}
-  .foto-cap{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;margin-bottom:12px}
-  .foto-cap span{color:var(--muted);font-weight:500;white-space:nowrap}
-  .foto-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:12px}
+  .doc .foto-btn{font-size:16px;padding:10px;min-height:50px;gap:8px}
+  .foto-lista:empty+.foto-in+.foto-btn{flex-direction:column;min-height:148px;border:1.5px dashed #9fb08d;background:#f8faf5}
+  .foto-lista:empty+.foto-in+.foto-btn .ico{width:30px;height:30px;stroke-width:1.6}
+  .canhoto{padding:14px 16px;border-top:1px solid var(--line2);font-size:15px;color:var(--muted)} .canhoto b{color:var(--ink);font-weight:600}
+  .foto-lista{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px}
   .foto-lista:empty{display:none}
   .foto-thumb-wrap{position:relative}
-  .foto-img{width:100%;border-radius:8px;aspect-ratio:3/4;object-fit:cover;background:#dfe4d8;display:block}
+  .foto-img{width:100%;border-radius:10px;aspect-ratio:4/5;object-fit:cover;background:#dfe4d8;display:block}
   .foto-del{position:absolute;top:0;right:0;width:44px;height:44px;border:none;background:none;padding:6px;cursor:pointer;color:#fff}
   .foto-del .ico{width:30px;height:30px;padding:7px;border-radius:50%;background:rgba(24,32,15,.8)}
 
-  .toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%) translateY(12px);background:var(--head);color:#fff;padding:13px 18px;border-radius:10px;font-size:15px;font-weight:500;box-shadow:0 8px 24px rgba(24,32,15,.28);z-index:200;transition:opacity .2s,transform .2s;width:max-content;max-width:90%;text-align:center;opacity:0;pointer-events:none;visibility:hidden}
+  .toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%) translateY(12px);background:var(--head);color:#fff;padding:13px 18px;border-radius:12px;font-size:16px;font-weight:500;box-shadow:0 8px 24px rgba(24,32,15,.28);z-index:200;transition:opacity .2s,transform .2s;width:max-content;max-width:90%;text-align:center;opacity:0;pointer-events:none;visibility:hidden}
   .toast.show{transform:translateX(-50%);opacity:1;visibility:visible}
 
   /* escolha da programação */
   .prog-overlay{position:fixed;inset:0;background:rgba(24,32,15,.6);z-index:300;display:none;align-items:flex-end;justify-content:center}
   .prog-overlay.show{display:flex}
-  .prog-card{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:85vh;overflow:auto;padding:24px 16px calc(20px + env(safe-area-inset-bottom))}
-  .prog-head{font-size:20px;font-weight:700;letter-spacing:-.3px}
-  .prog-sub{font-size:15px;color:var(--muted);margin:4px 0 18px}
+  .prog-card{background:#fff;border-radius:20px 20px 0 0;animation:sobe .22s ease-out;width:100%;max-width:560px;max-height:85vh;overflow:auto;padding:24px 16px calc(20px + env(safe-area-inset-bottom))}
+  @keyframes sobe{from{transform:translateY(40px);opacity:0}}
+  .prog-head{font-size:23px;font-weight:700;letter-spacing:-.3px;line-height:1.2}
+  .prog-sub{font-size:16px;color:var(--muted);margin:4px 0 18px}
   .prog-opcoes{display:grid;gap:10px}
-  .prog-op{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;width:100%}
+  .prog-op{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;width:100%}
   .prog-op:active{background:var(--soft);border-color:var(--accent)}
-  .prog-op .extra{font-size:14px;color:var(--muted);margin-top:12px}
+  .prog-op .extra{font-size:15px;color:var(--muted);margin-top:12px}
 
   /* lista de escolha própria: tocou, escolheu, fechou (a do Android pede "Concluir") */
   .escolhe{cursor:pointer}
-  .escolhe select{pointer-events:none;-webkit-appearance:none;appearance:none;padding-right:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6652' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat}
-  .row2 .escolhe select{padding-left:12px;padding-right:28px;background-position:right 7px center;background-size:18px}
-  .esc-op{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+  .escolhe select{pointer-events:none;-webkit-appearance:none;appearance:none;padding-right:42px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6652' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px bottom 13px/20px no-repeat}
+  .row2 .escolhe select{padding-left:12px;padding-right:24px;background-position:right 7px bottom 14px;background-size:18px}
+  .escolhe select.vazio{font-weight:400;color:#7b8570}
+  .esc-op{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:17px;font-weight:600;text-align:left;cursor:pointer}
   .esc-op:active,.esc-op.on{background:var(--soft);border-color:var(--accent)}
   .esc-op .ico{color:var(--accent)}
 
   /* viagem finalizada */
-  .fim{max-width:460px;margin:0 auto;padding-top:28px}
-  .fim-ico{width:52px;height:52px;color:var(--accent);stroke-width:1.75}
-  .fim h2{font-size:28px;letter-spacing:-.6px;line-height:1.2;margin:14px 0 20px}
-  .fim .pad{margin-bottom:20px}
-  .fim .btn-primary{width:100%}
-  .envio{border-top:1px solid var(--line2);margin-top:18px;padding-top:16px}
-  .envio b{display:block;font-size:16px;color:var(--accent)}
+  .fim{max-width:460px;margin:0 auto;padding-top:14px}
+  .fim-ico{width:56px;height:56px;color:var(--accent);stroke-width:1.5;margin-left:-4px}
+  .fim h2{font-size:32px;letter-spacing:-.6px;line-height:1.1;margin:12px 0 4px}
+  .envio b{font-size:17px;color:var(--accent)}
   .envio.espera b{color:var(--warn)}
-  .envio p{margin:3px 0 0;font-size:14px;color:var(--muted)}
+  .envio p{margin:3px 0 0;font-size:16px;color:var(--muted)}
+  .fim .pad{margin:22px 0 20px} .fim .int+.int{border-top:1px solid var(--line2)}
+  .fim .int .dados:first-child{margin-top:0}
+  .fim .btn-primary{width:100%}
 
   /* teclado aberto: sobra só o campo, a lista dele e o mínimo do cabeçalho */
   body.teclado .navbtns,body.teclado .steps{display:none}
-  body.teclado .cab-in{padding-top:8px;padding-bottom:8px}
+  body.teclado .cab-in{padding-top:8px} body.teclado .topbar{padding-bottom:8px}
   body.teclado .marca,body.teclado .topbar-txt span{display:none}
   body.teclado .wrap{padding-bottom:75vh}
   body.teclado .ac-list{max-height:var(--lista,280px);overscroll-behavior:contain}
 
   .screen{display:none}
   .screen.active{display:block}
-  @media(min-width:601px){ .prog-overlay{align-items:center} .prog-card{border-radius:16px;padding:24px} .pad{padding:22px} }
-  @media(max-width:600px){ .grid{grid-template-columns:1fr} .km-grid{grid-template-columns:1fr 1fr} .km-total{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center} .km-total b{line-height:1.2} }
-  @media(prefers-reduced-motion:reduce){ *{transition:none!important} }
+  @media(min-width:601px){ .prog-overlay{align-items:center} .prog-card{border-radius:20px;padding:24px} }
+  @media(prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
   @media print{
     html,body,#appMotorista,.rola{height:auto;overflow:visible;display:block} body{background:#fff} .navbtns,.steps,.rede{display:none}
     .screen{display:none!important} #scRevisao{display:block!important} .pad{break-inside:avoid}
@@ -223,76 +249,66 @@
 
   <!-- ===================== TELA 1: PLACAS ===================== -->
   <section class="screen active" id="scPlacas">
-    <div class="card">
-      <h2 class="section-title">Veículo</h2>
-      <div class="pad">
-        <div class="big-note">Digite as primeiras letras da placa e selecione na lista.</div>
-        <div class="grid">
-          <div class="field full ac">
-            <label>Placa do cavalo <span class="req">*</span></label>
-            <input id="placa" autocomplete="off" placeholder="Ex.: RFC" style="text-transform:uppercase">
-          </div>
-          <div class="field ac">
-            <label>Carreta 1</label>
-            <input id="carreta1" autocomplete="off" placeholder="Opcional" style="text-transform:uppercase">
-          </div>
-          <div class="field ac">
-            <label>Dolly</label>
-            <input id="dolly" autocomplete="off" placeholder="Opcional" style="text-transform:uppercase">
-          </div>
-          <div class="field ac">
-            <label>Carreta 2</label>
-            <input id="carreta2" autocomplete="off" placeholder="Opcional" style="text-transform:uppercase">
-          </div>
-          <div class="field full ac">
-            <label>Motorista <span class="req">*</span></label>
-            <input id="motorista" autocomplete="off" placeholder="Nome do motorista">
-            <div class="hint">Preenchido pela placa quando há programação. Você pode corrigir.</div>
-          </div>
-        </div>
-        <div class="prog-aviso" id="progAviso"></div>
+    <div class="tit"><h2>Nova viagem</h2><p id="hojeTxt"></p></div>
+    <div class="placa-campo field-livre ac">
+      <label for="placa">Placa do cavalo <span class="req">*</span></label>
+      <input id="placa" autocomplete="off" placeholder="Digite a placa" style="text-transform:uppercase">
+    </div>
+    <div class="prog-aviso" id="progAviso"></div>
+    <div class="card pad"><div class="grid">
+      <div class="field full ac">
+        <label>Motorista <span class="req">*</span></label>
+        <input id="motorista" autocomplete="off" placeholder="Nome do motorista">
       </div>
+    </div></div>
+    <div class="card">
+      <h3 class="section-title sec">Reboques <span>Opcional</span></h3>
+      <div class="pad"><div class="grid comp">
+        <div class="field ac"><label>Carreta 1</label><input id="carreta1" autocomplete="off" placeholder="Placa" style="text-transform:uppercase"></div>
+        <div class="field ac"><label>Dolly</label><input id="dolly" autocomplete="off" placeholder="Placa" style="text-transform:uppercase"></div>
+        <div class="field ac"><label>Carreta 2</label><input id="carreta2" autocomplete="off" placeholder="Placa" style="text-transform:uppercase"></div>
+      </div></div>
     </div>
   </section>
 
   <!-- ===================== TELA 2: NOTA / CARGA ===================== -->
   <section class="screen" id="scCarga">
+    <div class="tit"><h2>Dados da carga</h2><p id="cargaTxt"></p></div>
     <div class="card">
-      <h2 class="section-title">Carga principal</h2>
       <div class="pad">
         <div class="grid">
           <div class="field">
             <label>Nº do romaneio <span class="req">*</span></label>
-            <input id="nControle" inputmode="numeric" placeholder="Nº do talão desta entrega">
+            <input id="nControle" inputmode="numeric" placeholder="Do talão">
           </div>
-          <div class="field">
-            <label>Nº da Nota (NF-e) <span class="req">*</span></label>
-            <input id="nf" inputmode="numeric" placeholder="Número da nota"><div class="hint nota-prog" style="display:none">Nota da programação. Se estiver errada, avise o programador.</div>
+          <div class="field dir">
+            <label>Nº da nota <span class="req">*</span></label>
+            <input id="nf" inputmode="numeric" placeholder="NF-e"><span class="nota-prog" style="display:none"></span>
           </div>
           <div class="field full ac">
-            <label>Origem</label>
+            <label>Origem <span class="req">*</span></label>
             <input id="origem" autocomplete="off" placeholder="Fornecedor ou fazenda">
           </div>
           <div class="field full ac">
-            <label>Destino</label>
+            <label>Destino <span class="req">*</span></label>
             <input id="destino" autocomplete="off" placeholder="Cliente ou fábrica">
           </div>
           <div class="field">
-            <label>Data carregamento <span class="req">*</span></label>
+            <label>Carregamento <span class="req">*</span></label>
             <input id="dataCarreg" type="date">
           </div>
-          <div class="field">
-            <label>Data entrega <span class="req">*</span></label>
+          <div class="field dir">
+            <label>Entrega <span class="req">*</span></label>
             <input id="dataEntrega" type="date">
           </div>
           <div class="field">
-            <label>Peso de entrega <span class="req">*</span></label>
+            <label>Peso entregue <span class="req">*</span></label>
             <div class="row2">
               <input id="qtdEntregue" inputmode="decimal" placeholder="0,00">
               <div class="escolhe" data-titulo="Unidade do peso"><select id="unEntregue" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div>
             </div>
           </div>
-          <div class="field">
+          <div class="field dir">
             <label>Produto</label>
             <div class="escolhe" data-titulo="Produto"><select id="produtoPrinc"></select></div>
           </div>
@@ -301,26 +317,18 @@
     </div>
 
     <div class="card">
-      <h2 class="section-title">Outras carretas</h2>
-      <div class="pad">
-        <div class="big-note">Adicione somente se a viagem tiver mais de uma carreta ou nota.</div>
-        <div id="insLista"></div>
-        <button class="btn-add" id="btnAddIns"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar carreta</button>
-      </div>
+      <h3 class="section-title">Outras carretas</h3>
+      <div class="big-note">Só se a viagem tiver mais de uma carreta ou nota.</div>
+      <div id="insLista"></div>
+      <button class="btn-add" id="btnAddIns"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar carreta</button>
     </div>
   </section>
 
   <!-- ===================== TELA 3: FICHA GERAL ===================== -->
   <section class="screen" id="scRevisao">
-    <div class="card">
-      <h2 class="section-title">Produtos</h2>
-      <div class="pad"><div class="chips" id="produtos"></div></div>
-    </div>
-
-    <div class="card">
-      <h2 class="section-title">Dados do carregamento</h2>
-      <div class="pad">
-        <div class="grid">
+    <div class="tit"><h2>Confira e finalize</h2></div>
+    <div class="card pad" id="resumo"></div>
+    <div hidden id="ficha"><div class="chips" id="produtos"></div><div class="grid">
           <div class="field"><label>Nº Controle</label><input id="r_nControle" inputmode="numeric"></div>
           <div class="field"><label>Nº NF-e</label><input id="r_nf" inputmode="numeric"><div class="hint nota-prog" style="display:none">Nota da programação. Se estiver errada, avise o programador.</div></div>
           <div class="field full ac"><label>Origem</label><input id="r_origem" autocomplete="off"></div>
@@ -333,41 +341,30 @@
           <div class="field ac"><label>Carreta 1</label><input id="r_carreta1" autocomplete="off" style="text-transform:uppercase"></div>
           <div class="field"><label>Dolly</label><input id="r_dolly" style="text-transform:uppercase"></div>
           <div class="field ac"><label>Carreta 2</label><input id="r_carreta2" autocomplete="off" style="text-transform:uppercase"></div>
-        </div>
-      </div>
-    </div>
-
+        </div></div>
     <div class="card">
-      <h2 class="section-title">Quilometragem</h2>
-      <div class="pad">
-        <div class="km-grid">
-          <div class="field"><label>Km inicial <span class="req">*</span></label><input id="kmIni" class="km-in" inputmode="numeric" placeholder="0"></div>
-          <div class="field"><label>Km final <span class="req">*</span></label><input id="kmFim" class="km-in" inputmode="numeric" placeholder="0"></div>
-          <div class="km-total"><span>Km rodado</span><b id="kmTotal">0</b></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" id="cardIns">
-      <h2 class="section-title">Cargas da viagem</h2>
-      <div class="pad" id="insResumo"></div>
-    </div>
-
-    <div class="card">
-      <h2 class="section-title">Recebimento e observações</h2>
-      <div class="pad"><div class="grid">
-        <div class="field full"><label>Observações</label><input id="obs" placeholder="Anotações..."></div>
-        <div class="field"><label>Recebimento (quem recebeu)</label><input id="recebimento" placeholder="Nome"></div>
-        <div class="field ac"><label>Assinatura motorista</label><input id="assinMot" placeholder="Nome do motorista"></div>
+      <h3 class="section-title">Quilometragem</h3>
+      <div class="pad"><div class="km-grid">
+        <div class="field"><label>Km inicial <span class="req">*</span></label><input id="kmIni" class="km-in" inputmode="numeric" placeholder="0"></div>
+        <div class="field"><label>Km final <span class="req">*</span></label><input id="kmFim" class="km-in" inputmode="numeric" placeholder="0"></div>
+        <div class="km-total"><span>Km rodado</span><b id="kmTotal">0</b></div>
       </div></div>
     </div>
-
     <div class="card">
-      <h2 class="section-title">Documentos da entrega</h2>
+      <h3 class="section-title">Documentos da entrega</h3>
+      <div class="big-note">Fotografe o <b>romaneio</b> e o <b>ticket de pesagem</b> de cada carga. Confira se dá para ler.</div>
       <div class="pad">
-        <div class="big-note">Para finalizar, fotografe o <b>romaneio</b> e o <b>ticket de pesagem</b> de cada carga. Confira se a foto está legível.<br><br>O <b>canhoto da nota</b> precisa estar assinado por quem recebeu. Não é preciso fotografar.</div>
         <div id="fotosGroups"></div>
+        <div class="canhoto"><b>Canhoto da nota:</b> precisa estar assinado por quem recebeu. Não é preciso fotografar.</div>
       </div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Recebimento</h3>
+      <div class="pad"><div class="grid">
+        <div class="field full"><label>Quem recebeu</label><input id="recebimento" placeholder="Nome"></div>
+        <div class="field full ac"><label>Assinatura do motorista</label><input id="assinMot" placeholder="Nome do motorista"></div>
+        <div class="field full"><label>Observações</label><input id="obs" placeholder="Opcional"></div>
+      </div></div>
     </div>
   </section>
 
@@ -608,7 +605,7 @@ function acharCad(itens,txt){
 }
 function soCadastrado(input,itens,tipo){
   let antes='';
-  input.addEventListener('focus',()=>{ antes=input.value; });
+  input.addEventListener('focus',()=>{ antes=input.value; if(input.dataset.recusado) carregarCadastros(); }); // o escritório pode ter acabado de cadastrar
   input.addEventListener('input',()=>{ delete input.dataset.recusado; input.classList.remove('err'); });
   input.addEventListener('blur',()=>{
     const v=input.value.trim(); if(!v || !itens.length) return;
@@ -622,12 +619,14 @@ function soCadastrado(input,itens,tipo){
     carregarCadastros(); // pode ter sido cadastrado agora há pouco
   });
 }
-// tocou em seguir logo depois de um nome recusado: para uma vez, para o motorista ver
-function avisarRecusado(tela,botao){
-  const x=document.querySelector(tela+' [data-recusado]'); if(!x) return false;
-  const v=x.dataset.recusado, outra=x.matches('.i-origem,.i-destino'); delete x.dataset.recusado;
+// o que dizer quando falta um campo; nome recusado precisa ser cadastrado pelo escritório
+const msgFalta=(el,nome)=>el.dataset.recusado?['"'+el.dataset.recusado+'" não está no cadastro. Escolha na lista ou peça para o escritório cadastrar.',5000]:['Preencha '+nome];
+// outra carreta com nome recusado: para uma vez, para o motorista ver que voltou para o local da primeira
+function avisarRecusado(){
+  const x=$('insLista').querySelector('[data-recusado]'); if(!x) return false;
+  const v=x.dataset.recusado; delete x.dataset.recusado;
   x.classList.add('err'); x.scrollIntoView({block:'center'});
-  toast('"'+v+'" não está no cadastro. Escolha na lista ou toque em '+botao+' de novo para '+(outra?'usar o da primeira carreta.':'deixar em branco.'),5000);
+  toast('"'+v+'" não está no cadastro. Escolha na lista ou toque em Seguir de novo para usar o da primeira carreta.',5000);
   return true;
 }
 function autocomplete(inputId, items, getLabel, getSub, onPick){
@@ -687,6 +686,7 @@ selProd.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p
 /* As outras carretas já vêm com produto, origem e destino da primeira e acompanham se ela mudar.
    O campo que o motorista trocou na mão fica como ele deixou. */
 function acompanharPrimeira(){
+  pintarVazios();
   if(!$('insLista')) return;
   [['.i-prod','produtoPrinc'],['.i-origem','origem'],['.i-destino','destino']].forEach(([q,id])=>{
     const v=$(id).value;
@@ -728,6 +728,15 @@ function montarProdutos(){
   });
 }
 montarProdutos();
+const pintarVazios=()=>setTimeout(()=>document.querySelectorAll('.escolhe select').forEach(x=>x.classList.toggle('vazio',!x.value)),0);
+document.addEventListener('change',pintarVazios); pintarVazios();
+// liga cada nome ao seu campo (leitor de tela e toque no nome)
+function rotular(raiz){ raiz.querySelectorAll('.field').forEach(f=>{ const l=f.querySelector('label'), c=f.querySelector('input,select'); if(l && c && !c.id) c.setAttribute('aria-label',l.textContent.replace('*','').trim()); else if(l && c) l.htmlFor=c.id; }); }
+rotular(document);
+const dataBR=x=>(x||'').split('-').reverse().join('/');
+const dadosHtml=l=>'<dl class="dados">'+l.filter(c=>c[1]).map(c=>'<div'+(c[2]?' class="larga"':'')+'><dt>'+c[0]+'</dt><dd>'+esc(c[1])+'</dd></div>').join('')+'</dl>';
+// os produtos da viagem são os escolhidos nas cargas
+function marcarSo(ps){ document.querySelectorAll('#produtos input').forEach(i=>i.checked=ps.includes(i.value)); }
 function marcarProduto(p){
   document.querySelectorAll('#produtos .chip').forEach(c=>{const inp=c.querySelector('input');if(inp.value===p){inp.checked=true;c.classList.add('on');}});
 }
@@ -785,7 +794,7 @@ function montarFotos(cargas){
       const fotos=fotosDocs[i][tipo], d=document.createElement('div'); d.className='doc'; d.dataset.doc=i+'_'+tipo;
       d.innerHTML='<div class="foto-cap"><b>'+nome+' <i class="req">*</i></b><span></span></div><div class="foto-lista"></div>'+
         '<input type="file" class="foto-in" data-tipo="'+tipo+'" accept="image/*" capture="environment" style="display:none">'+
-        '<button type="button" class="foto-btn"></button>';
+        '<button type="button" class="foto-btn" aria-label="Fotografar '+curto+'"></button>';
       g.appendChild(d);
       const inp=d.querySelector('.foto-in'), lista=d.querySelector('.foto-lista'), btn=d.querySelector('.foto-btn'), sit=d.querySelector('.foto-cap span');
       function render(){
@@ -793,7 +802,7 @@ function montarFotos(cargas){
           '<button type="button" class="foto-del" data-k="'+k+'" aria-label="Remover foto">'+ico('x')+'</button></div>').join('');
         sit.textContent=fotos.length?(fotos.length===1?'1 foto':fotos.length+' fotos'):'Falta'; sit.className=fotos.length?'ok':'falta';
         btn.style.display=fotos.length>=MAX_FOTOS?'none':'';
-        btn.innerHTML=ico('camera')+(fotos.length?'Adicionar outra foto':'Fotografar '+curto);
+        btn.innerHTML=ico('camera')+(fotos.length?'Outra foto':'Fotografar');
         lista.querySelectorAll('.foto-del').forEach(b=>b.addEventListener('click',()=>{ fotos.splice(+b.dataset.k,1); render(); atualizarBotaoFinalizar(); }));
       }
       btn.addEventListener('click',()=>inp.click());
@@ -830,10 +839,10 @@ function addInsercao(){
     '<div class="ins-top"><span class="tag">Carreta '+(insCount+1)+'</span>'+
     '<button class="ins-del" type="button">Remover</button></div>'+
     '<div class="grid">'+
-      '<div class="field"><label>Nº Romaneio</label><input class="i-rom" inputmode="numeric" placeholder="Número"></div>'+
-      '<div class="field"><label>Nº da Nota</label><input class="i-nf" inputmode="numeric" placeholder="Número"></div>'+
+      '<div class="field"><label>Nº do romaneio</label><input class="i-rom" inputmode="numeric" placeholder="Número"></div>'+
+      '<div class="field dir"><label>Nº da nota</label><input class="i-nf" inputmode="numeric" placeholder="Número"></div>'+
       '<div class="field"><label>Peso</label><div class="row2"><input class="i-peso" inputmode="decimal" placeholder="0,00"><div class="escolhe" data-titulo="Unidade do peso"><select class="i-un" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div></div></div>'+
-      '<div class="field"><label>Produto</label><div class="escolhe" data-titulo="Produto"><select class="i-prod"></select></div></div>'+
+      '<div class="field dir"><label>Produto</label><div class="escolhe" data-titulo="Produto"><select class="i-prod"></select></div></div>'+
       '<div class="field full ac"><label>Origem</label><input class="i-origem" autocomplete="off" placeholder="Fornecedor ou fazenda"></div>'+
       '<div class="field full ac"><label>Destino</label><input class="i-destino" autocomplete="off" placeholder="Cliente ou fábrica"><div class="hint aviso-destino">Igual ao da primeira carreta. <b>Se esta foi para outro lugar, toque no campo e troque o destino.</b></div></div>'+
     '</div>';
@@ -842,6 +851,7 @@ function addInsercao(){
   const prodSel=div.querySelector('.i-prod');
   prodSel.innerHTML=$('produtoPrinc').innerHTML;
   acompanharPrimeira();
+  rotular(div);
   ligarMascaraPeso(div.querySelector('.i-peso')); // peso da inserção com vírgula automática
   // autocomplete nos campos internos
   const oIn=div.querySelector('.i-origem'), dIn=div.querySelector('.i-destino');
@@ -893,7 +903,7 @@ function entregaHoje(){
 function irPara(n){
   passo=n;
   // ao entrar na Tela 2, se houver programação da placa, pré-preenche origem/destino (editável)
-  if(n===2){ preencherCarga(); entregaHoje(); }
+  if(n===2){ preencherCarga(); entregaHoje(); $('cargaTxt').textContent=[$('placa').value.trim().toUpperCase(),$('motorista').value.trim()].join(', '); }
   if(n===3) sincronizarParaRevisao(); // sempre reflete as cargas atuais (fotos, tickets, resumo)
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   ['scPlacas','scCarga','scRevisao'][n-1] && $(['scPlacas','scCarga','scRevisao'][n-1]).classList.add('active');
@@ -946,6 +956,8 @@ function validarCarga(){
   const obrig=[
     ['nControle','o Nº do romaneio'],
     ['nf','o Nº da nota'],
+    ['origem','a Origem'],
+    ['destino','o Destino'],
     ['dataCarreg','a Data de carregamento'],
     ['dataEntrega','a Data de entrega'],
     ['qtdEntregue','o Peso de entrega']
@@ -953,9 +965,9 @@ function validarCarga(){
   document.querySelectorAll('#scCarga .err').forEach(e=>e.classList.remove('err'));
   for(const [id,nome] of obrig){
     const el=$(id);
-    if(!el.value.trim()){ el.classList.add('err'); toast('Preencha '+nome); el.focus(); return false; }
+    if(!el.value.trim()){ el.classList.add('err'); toast(...msgFalta(el,nome)); el.focus(); return false; }
   }
-  if(avisarRecusado('#scCarga','Seguir')) return false;
+  if(avisarRecusado()) return false;
   return true;
 }
 
@@ -975,7 +987,6 @@ function sincronizarParaRevisao(){
   $('r_dolly').value=$('dolly').value;
   $('r_carreta2').value=$('carreta2').value;
   if(!$('assinMot').value) $('assinMot').value=$('motorista').value;
-  if($('produtoPrinc').value) marcarProduto($('produtoPrinc').value);
   // inserções resumo
   const ins=coletarIns();
   // rótulos das cargas (principal + inserções), mostrando romaneio/nota
@@ -1003,14 +1014,14 @@ function sincronizarParaRevisao(){
     origem:x.origem||prin.origem,
     destino:x.destino||prin.destino
   }));
-  $('cardIns').style.display='';
-  $('insResumo').innerHTML=todas.map(x=>
-    '<div class="ins-item"><div class="ins-top"><span class="tag">'+x.tag+'</span>'+
-    '<button type="button" class="ins-edit" onclick="irPara(2)">Editar</button></div>'+
-    rotaHtml(x.origem,x.destino)+
-    '<dl class="dados">'+[['Romaneio',x.romaneio],['Nota',x.nf],['Peso',x.peso?x.peso+' '+(x.un||''):''],['Produto',x.produto]]
-      .filter(c=>c[1]).map(c=>'<div><dt>'+c[0]+'</dt><dd>'+esc(c[1])+'</dd></div>').join('')+'</dl></div>'
-  ).join('');
+  marcarSo(todas.map(x=>x.produto));
+  const v=id=>$(id).value.trim().toUpperCase(), editar=(n,o)=>'<button type="button" class="ins-edit" onclick="irPara('+n+')" aria-label="Editar '+o+'">Editar</button>';
+  $('resumo').innerHTML='<div class="res"><div class="res-top"><span class="tag">Veículo</span>'+editar(1,'veículo')+'</div>'+
+    '<div class="placas">'+[['Cavalo','placa'],['Carreta 1','carreta1'],['Dolly','dolly'],['Carreta 2','carreta2']].filter(x=>v(x[1])).map(x=>'<span class="placa-m"><small>'+x[0]+'</small><b>'+esc(v(x[1]))+'</b></span>').join('')+'</div>'+
+    dadosHtml([['Motorista',$('motorista').value,1]])+'</div>'+
+    todas.map(x=>'<div class="res"><div class="res-top"><span class="tag">'+(todas.length>1?x.tag:'Carga')+'</span>'+editar(2,'carga')+'</div>'+rotaHtml(x.origem,x.destino)+
+      dadosHtml([['Romaneio',x.romaneio],['Nota',x.nf],['Peso',x.peso?x.peso+' '+(x.un||''):''],['Produto',x.produto]])+'</div>').join('')+
+    '<div class="res">'+dadosHtml([['Carregamento',dataBR($('dataCarreg').value)],['Entrega',dataBR($('dataEntrega').value)]])+'</div>';
 }
 
 /* ---------- Coletar tudo + salvar ---------- */
@@ -1041,11 +1052,12 @@ function coletarInsHerdado(){
 async function finalizarViagem(){
   // garante que o valor do campo em edição foi confirmado (iOS pode segurar o último dígito)
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  if(avisarRecusado('#scRevisao','Finalizar')) return;
   const d=coletar();
   const obrig=[
     [d.nControle,'r_nControle','o Nº do romaneio'],
     [d.nf,'r_nf','o Nº da nota'],
+    [d.origem,'r_origem','a Origem'],
+    [d.destino,'r_destino','o Destino'],
     [d.placa,'r_placa','a Placa do cavalo'],
     [d.dataCarreg,'r_dataCarreg','a Data de carregamento'],
     [d.dataEntrega,'r_dataEntrega','a Data de entrega'],
@@ -1055,7 +1067,7 @@ async function finalizarViagem(){
   ];
   document.querySelectorAll('#scRevisao .err').forEach(e=>e.classList.remove('err'));
   for(const [val,id,nome] of obrig){
-    if(!(''+val).trim()){ toast('Preencha '+nome); const el=$(id); el.classList.add('err'); el.focus(); return; }
+    if(!(''+val).trim()){ const el=$(id); toast(...msgFalta(el,nome)); el.classList.add('err'); el.focus(); return; }
   }
   // km tem que fazer sentido: final > inicial, nada negativo
   const ini=parseInt((d.kmIni||'').replace(/\D/g,''),10);
@@ -1091,14 +1103,13 @@ function mostrarFinalizada(d){
   const cargas=[[d.nControle,d.nf]].concat((d.insercoes||[]).map(x=>[x.romaneio,x.nf]));
   $('steps').style.display='none';
   $('nav').innerHTML='';
+  const km=n=>parseInt((n||'').replace(/\D/g,''),10)||0;
   document.querySelector('.wrap').innerHTML=
-    '<div class="fim">'+ico('ok','fim-ico')+
-    '<h2>Viagem finalizada</h2>'+
-    '<div class="pad">'+rotaHtml(d.origem,d.destino)+
-      cargas.map(c=>'<dl class="dados"><div><dt>Romaneio</dt><dd>'+esc(c[0]||'-')+'</dd></div><div><dt>Nota</dt><dd>'+esc(c[1]||'-')+'</dd></div></dl>').join('')+
-      '<div class="envio" id="envio" role="status"></div>'+
-    '</div>'+
-    '<button class="btn btn-primary" id="novaViagem">Nova viagem</button></div>';
+    '<div class="fim">'+ico('ok','fim-ico')+'<h2>Viagem finalizada</h2><div class="envio" id="envio" role="status"></div>'+
+    '<div class="pad"><div class="int">'+rotaHtml(d.origem,d.destino)+'</div>'+
+      cargas.map(c=>'<div class="int">'+dadosHtml([['Romaneio',c[0]||'-'],['Nota',c[1]||'-']])+'</div>').join('')+
+      '<div class="int">'+dadosHtml([['Placa',d.placa.toUpperCase()],['Km rodado',(km(d.kmFim)-km(d.kmIni)).toLocaleString('pt-BR')]])+'</div>'+
+    '</div><button class="btn btn-primary" id="novaViagem">Nova viagem</button></div>';
   $('novaViagem').onclick=()=>location.reload();
   $('rola').scrollTo(0,0);
   atualizarEnvio();
@@ -1122,6 +1133,8 @@ function atualizarBadgeFila(qtd){
   atualizarEnvio().catch(()=>{});
 }
 window.atualizarBadgeFila = atualizarBadgeFila;
+$('nf').addEventListener('click',()=>{ if($('nf').readOnly) toast('Nota da programação. Se estiver errada, avise o programador.',4000); });
+$('hojeTxt').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
 function atualizarRede(){
   if(window.FilaOffline) window.FilaOffline.contar().then(atualizarBadgeFila).catch(()=>atualizarBadgeFila(0));
   else atualizarBadgeFila(0);
