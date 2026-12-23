@@ -547,7 +547,7 @@ async function carregarCadastros(){
       supa.from('veiculos').select('placa,tipo,proprietario').eq('ativo',true),
     ]);
     const novo={};
-    const rotulo=(c,sep)=>(c.nome+(c.cidade&&!c.nome.toUpperCase().includes(c.cidade.toUpperCase())?sep+c.cidade:'')).toUpperCase();
+    const rotulo=(c,sep)=>(c.nome+(c.cidade&&!norm(c.nome).includes(norm(c.cidade))?sep+c.cidade:'')).toUpperCase();
     const local=sep=>c=>({nome:c.nome,cidade:c.cidade||'',uf:c.uf||'',cod:c.cod||'',label:rotulo(c,sep),cidadeNome:(c.cidade||'').toUpperCase()});
     if(forn.data && forn.data.length) novo.origens=forn.data.map(local(' - '));
     if(cli.data && cli.data.length) novo.destinos=cli.data.map(local(' '));
@@ -586,23 +586,57 @@ function ligarMascaraPeso(el){
   });
 }
 let toastTimer=null;
-function toast(m){
+function toast(m,ms){
   if(!m) return;                       // nunca mostra balão vazio
   const t=document.getElementById('toast');
   t.textContent=m; t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),ms||2600);
 }
 function $(id){return document.getElementById(id);}
 
 /* ---------- autocomplete ---------- */
+const limpo=t=>norm(t).replace(/[^A-Z0-9]+/g,' ').trim();
+const temPalavras=(nome,q)=>{ const L=limpo(nome); return limpo(q).split(' ').every(w=>L.includes(w)); }; // "combio angatuba" acha COMBIO ENERGIA S.A. ANGATUBA
+/* Origem e destino só aceitam o que está no cadastro. Ao sair do campo: nome igual, ou o único que combina, entra
+   com o nome do cadastro; qualquer outra coisa sai. O que veio da programação e não foi mexido continua valendo. */
+function acharCad(itens,txt){
+  const n=limpo(txt); if(!n) return '';
+  const nomes=[...new Map(itens.map(it=>[limpo(it.label),it.label])).values()];
+  const igual=nomes.find(x=>limpo(x)===n); if(igual) return igual;
+  const ps=n.length>2?nomes.filter(x=>n.split(' ').every(w=>(' '+limpo(x)).includes(' '+w))):[]; return ps.length===1?ps[0]:'';
+}
+function soCadastrado(input,itens,tipo){
+  let antes='';
+  input.addEventListener('focus',()=>{ antes=input.value; });
+  input.addEventListener('input',()=>{ delete input.dataset.recusado; input.classList.remove('err'); });
+  input.addEventListener('blur',()=>{
+    const v=input.value.trim(); if(!v || !itens.length) return;
+    const p=progSelecionada, prog=p?(tipo==='origem'?p.origem:destinoProg(p)):'';
+    const vale=acharCad(itens,v) || [antes,prog].find(x=>x && limpo(x)===limpo(v));
+    if(vale){ input.value=vale; return; }
+    const outra=input.matches('.i-origem,.i-destino'); // nas outras carretas volta para o da primeira
+    input.value=outra?$(tipo).value:''; if(outra) input.dataset.auto=input.value;
+    input.dataset.recusado=v; input.classList.add('err');
+    toast('"'+v+'" não está no cadastro. Escolha na lista.');
+    carregarCadastros(); // pode ter sido cadastrado agora há pouco
+  });
+}
+// tocou em seguir logo depois de um nome recusado: para uma vez, para o motorista ver
+function avisarRecusado(tela,botao){
+  const x=document.querySelector(tela+' [data-recusado]'); if(!x) return false;
+  const v=x.dataset.recusado, outra=x.matches('.i-origem,.i-destino'); delete x.dataset.recusado;
+  x.classList.add('err'); x.scrollIntoView({block:'center'});
+  toast('"'+v+'" não está no cadastro. Escolha na lista ou toque em '+botao+' de novo para '+(outra?'usar o da primeira carreta.':'deixar em branco.'),5000);
+  return true;
+}
 function autocomplete(inputId, items, getLabel, getSub, onPick){
   const input=$(inputId); if(!input) return;
   const box=input.closest('.ac'); let list=null, sel=-1, filtered=[];
   function close(){if(list){list.remove();list=null;}sel=-1;}
   function open(todos){
     const q=todos===true?'':input.value.trim();
-    filtered=items.filter(it=>{const L=norm(getLabel(it));if(!q)return true;return L.includes(norm(q))||L.split(/[ \-\/]+/).some(w=>w.startsWith(norm(q)));});
+    filtered=items.filter(it=>{const L=norm(getLabel(it));return temPalavras(L,q);});
     const nq=norm(q);
     filtered.sort((a,b)=>{const la=norm(getLabel(a)),lb=norm(getLabel(b));return (la.startsWith(nq)?0:1)-(lb.startsWith(nq)?0:1)||la.localeCompare(lb);});
     close(); if(!filtered.length)return;
@@ -647,6 +681,7 @@ autocomplete('motorista', D.motoristas, it=>it.nome, it=>it.placa?('Placa '+it.p
 /* Tela 2 */
 autocomplete('origem', D.origens, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
 autocomplete('destino', D.destinos, it=>it.label, it=>it.cod?('Cód. '+it.cod+', '+it.cidade):it.cidade);
+soCadastrado($('origem'),D.origens,'origem'); soCadastrado($('destino'),D.destinos,'destino');
 const selProd=$('produtoPrinc');
 selProd.innerHTML='<option value="">—</option>'+D.produtos.map(p=>'<option>'+p+'</option>').join('');
 /* As outras carretas já vêm com produto, origem e destino da primeira e acompanham se ela mudar.
@@ -663,6 +698,7 @@ function acompanharPrimeira(){
 /* Tela 3 */
 autocomplete('r_origem', D.origens, it=>it.label, it=>it.cidade);
 autocomplete('r_destino', D.destinos, it=>it.label, it=>it.cidade);
+soCadastrado($('r_origem'),D.origens,'origem'); soCadastrado($('r_destino'),D.destinos,'destino');
 autocomplete('r_motorista', D.motoristas, it=>it.nome, it=>it.placa?('Placa '+it.placa):'');
 autocomplete('r_placa', placaItems, it=>it.placa, ()=>'Cavalo', it=>{
   const m=D.motoristas.find(mm=>mm.placa===it.placa); if(m) $('r_motorista').value=m.nome;
@@ -811,6 +847,7 @@ function addInsercao(){
   const oIn=div.querySelector('.i-origem'), dIn=div.querySelector('.i-destino');
   acOn(oIn, D.origens, it=>it.label, it=>it.cidade);
   acOn(dIn, D.destinos, it=>it.label, it=>it.cidade);
+  soCadastrado(oIn,D.origens,'origem'); soCadastrado(dIn,D.destinos,'destino');
   div.querySelector('.ins-del').addEventListener('click',()=>{div.remove();renumerarIns();});
 }
 function renumerarIns(){
@@ -823,7 +860,7 @@ function acOn(input, items, getLabel, getSub, onPick){
   function close(){if(list){list.remove();list=null;}sel=-1;}
   function open(todos){
     const q=todos===true?'':input.value.trim();
-    filtered=items.filter(it=>{const L=norm(getLabel(it));if(!q)return true;return L.includes(norm(q))||L.split(/[ \-\/]+/).some(w=>w.startsWith(norm(q)));});
+    filtered=items.filter(it=>{const L=norm(getLabel(it));return temPalavras(L,q);});
     const nq=norm(q); filtered.sort((a,b)=>{const la=norm(getLabel(a)),lb=norm(getLabel(b));return (la.startsWith(nq)?0:1)-(lb.startsWith(nq)?0:1)||la.localeCompare(lb);});
     close(); if(!filtered.length)return; list=document.createElement('div');list.className='ac-list';
     filtered.slice(0,30).forEach((it,idx)=>{const d=document.createElement('div');d.className='ac-item';let h=highlight(getLabel(it),q);if(getSub&&getSub(it))h+='<span class="sub">'+getSub(it)+'</span>';d.innerHTML=h;d.addEventListener('mousedown',e=>{e.preventDefault();input.value=getLabel(filtered[idx]);close();input.blur();});list.appendChild(d);});
@@ -905,6 +942,7 @@ function atualizarBotaoFinalizar(){
 
 /* valida obrigatórios da Tela 2: Nº romaneio, datas, peso */
 function validarCarga(){
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const obrig=[
     ['nControle','o Nº do romaneio'],
     ['nf','o Nº da nota'],
@@ -917,6 +955,7 @@ function validarCarga(){
     const el=$(id);
     if(!el.value.trim()){ el.classList.add('err'); toast('Preencha '+nome); el.focus(); return false; }
   }
+  if(avisarRecusado('#scCarga','Seguir')) return false;
   return true;
 }
 
@@ -1002,6 +1041,7 @@ function coletarInsHerdado(){
 async function finalizarViagem(){
   // garante que o valor do campo em edição foi confirmado (iOS pode segurar o último dígito)
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(avisarRecusado('#scRevisao','Finalizar')) return;
   const d=coletar();
   const obrig=[
     [d.nControle,'r_nControle','o Nº do romaneio'],
