@@ -257,8 +257,15 @@
     .modal-bg{padding:0} .modal{border-radius:0;min-height:100%} .modal-body{padding:18px 16px} .modal-top,.modal-pe{padding-left:16px;padding-right:16px}
     .login-wrap{justify-content:center;padding:20px}
   }
-  .qd{margin-bottom:26px}
-  .qd .lista-head{flex-wrap:wrap}
+  .seletor-l{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
+  .seletor-l .sub{color:var(--muted);font-size:14px}
+  .seletor{display:inline-flex;background:#e2e7da;border-radius:10px;padding:4px;gap:4px}
+  .seletor button{border:none;background:none;color:var(--muted);font-weight:600;font-size:15px;min-height:40px;padding:8px 16px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .seletor button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(24,32,15,.18)}
+  .seletor .falta-n{display:inline-flex;align-items:center;gap:6px;color:var(--danger)}
+  .seletor .falta-n i{width:9px;height:9px;border-radius:50%;background:#d92c1e;animation:pisca 1.2s ease-in-out infinite}
+  @media(max-width:860px){ .seletor{display:flex;width:100%} .seletor button{flex:1 1 auto;font-size:14px;padding:8px} }
+  select:disabled{background:#eceee8;color:#7b8471}
   .qd .sit{display:inline-flex;align-items:center;gap:10px;font-weight:600;white-space:nowrap}
   .qd .sit i{width:11px;height:11px;border-radius:50%;flex:none;background:#3f9a26}
   .qd .sit.nao{color:var(--danger)} .qd .sit.nao i{background:#d92c1e;animation:pisca 1.2s ease-in-out infinite}
@@ -345,6 +352,7 @@
     </div>
     <div id="vViagens">
     <div class="kpis" id="kpis"></div>
+    <div class="kpis" id="qdKpis" style="display:none"></div>
 
     <div class="filtros">
       <div class="f busca">
@@ -364,16 +372,18 @@
       <button class="btn btn-ghost" id="btnLimparF">Limpar filtros</button>
     </div>
 
+    <div class="seletor-l">
+      <div class="seletor" id="seletor">
+        <button type="button" data-q="viagens" class="on" aria-pressed="true">Viagens</button>
+        <button type="button" data-q="qd" aria-pressed="false">Programado x realizado<span class="falta-n" id="qdFalta" style="display:none"></span></button>
+      </div>
+      <span class="sub" id="contagem"></span><span class="sub" id="qdSub" style="display:none"></span>
+    </div>
     <div class="qd" id="qd" style="display:none">
-      <div class="lista-head"><h2>Programado x realizado</h2><span class="sub" id="qdSub"></span></div>
       <div id="qdLista"></div>
       <div class="qd-pe" id="qdPe"></div>
     </div>
 
-    <div class="lista-head">
-      <h2>Viagens</h2>
-      <span class="sub" id="contagem"></span>
-    </div>
     <div id="listaArea"><div class="loading">Carregando viagens</div></div>
     </div>
   </div>
@@ -954,6 +964,15 @@ $('xmlArq').addEventListener('change',e=>{ if(e.target.files.length) importarXml
 /* ---------- PROGRAMADO x REALIZADO NA TELA DE VIAGENS ----------
    Todas as cargas programadas no período do filtro: verde = o motorista já apontou, vermelho piscando = ainda não. */
 let qdRegs=[], qdChave='', qdErro='', qdTudo=false, qdDados=[];
+// seletor da tela: a lista de viagens ou o programado x realizado
+function escolherQuadro(q){
+  const ehQd=q==='qd', ver=(id,sim)=>{ $(id).style.display=sim?'':'none'; };
+  $('seletor').querySelectorAll('button').forEach(b=>{ const on=b.dataset.q===q; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  ['qd','qdKpis','qdSub'].forEach(id=>ver(id,ehQd)); ['listaArea','kpis','contagem'].forEach(id=>ver(id,!ehQd));
+  $('fStatus').disabled=ehQd; // o status é da viagem já apontada
+}
+$('seletor').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; escolherQuadro(b.dataset.q); try{ localStorage.setItem('painel_quadro',b.dataset.q); }catch(_){} });
+try{ if(localStorage.getItem('painel_quadro')==='qd') escolherQuadro('qd'); }catch(_){}
 const somaDias=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 function periodoQd(){
   const hoje=hojeLocal(); let de=$('fDe').value, ate=$('fAte').value;
@@ -978,12 +997,13 @@ async function carregarQd(){
 }
 function renderQd(){
   const {de,ate}=periodoQd(), periodo=de===ate?dataBR(de):dataBR(de)+' a '+dataBR(ate);
-  if(!qdRegs){ if(qdErro){ $('qd').style.display=''; $('qdSub').textContent=periodo; $('qdLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(qdErro)+'</div>'; $('qdPe').innerHTML=''; } return; }
-  $('qd').style.display='';
-  let itens=[], repetidas=0;
-  [...new Set(qdRegs.map(r=>String(r.data_programacao).slice(0,10)))].forEach(dia=>{
+  if(!qdRegs){ if(qdErro){ $('qdFalta').style.display='none'; $('qdKpis').innerHTML=''; $('qdSub').textContent=periodo; $('qdLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(qdErro)+'</div>'; $('qdPe').innerHTML=''; } return; }
+  let itens=[], fora=[], repetidas=0;
+  const dias=[]; for(let d=de;d<=ate;d=somaDias(d,1)) dias.push(d);
+  dias.forEach(dia=>{
     const doDia=qdRegs.filter(r=>String(r.data_programacao).slice(0,10)===dia);
-    let ls=cruzar(doDia.filter(r=>!r.juntada_em),dia,doDia).filter(x=>x.r);
+    const tudo=cruzar(doDia.filter(r=>!r.juntada_em),dia,doDia), ls=tudo.filter(x=>x.r);
+    fora=fora.concat(tudo.filter(x=>!x.r).map(x=>x.v));
     // nota sem placa e linha da planilha sem nota são a mesma viagem: mostra só a da planilha
     const semNota=ls.filter(x=>!x.v && daPlanilhaLivre(x.r)).map(x=>x.r);
     const semPlaca=ls.filter(x=>!x.v && x.r.nota_id && !x.r.placa);
@@ -992,9 +1012,13 @@ function renderQd(){
     repetidas+=tirar.size; itens=itens.concat(ls.filter(x=>!tirar.has(x)).map(x=>({...x,dia})));
   });
   const q=normTxt($('fBusca').value).trim();
+  const doBusca=v=>normTxt([v.n_controle,v.nf,v.motorista,v.placa,v.origem,v.destino].join(' ')).includes(q);
+  const jaLigadas=new Set(itens.filter(x=>x.v).map(x=>x.v.id)); fora=fora.filter(v=>!jaLigadas.has(v.id) && (!q||doBusca(v))); // ligada a outro dia não é "fora"
   if(q) itens=itens.filter(({r,v})=>normTxt([r.placa,r.motorista,r.nf,r.origem,r.destino,r.cliente,v&&v.n_controle,v&&v.motorista].join(' ')).includes(q));
   const faltam=itens.filter(x=>!x.v), feitas=itens.filter(x=>x.v);
-  $('qdSub').textContent=periodo+(itens.length?': '+plural(feitas.length,'apontada','apontadas')+' de '+itens.length+(faltam.length?', '+plural(faltam.length,'falta','faltam'):''):'');
+  $('qdSub').textContent=periodo;
+  $('qdFalta').style.display=faltam.length?'':'none'; $('qdFalta').innerHTML='<i></i>'+faltam.length; $('qdFalta').title=plural(faltam.length,'carga não apontada','cargas não apontadas');
+  $('qdKpis').innerHTML=kpi('Programadas',itens.length,'')+kpi('Apontadas',feitas.length,'')+kpi('Não apontadas',faltam.length,faltam.length?'warn':'')+kpi('Fora da programação',fora.length,'');
   // as que faltam aparecem sempre; as apontadas ficam recolhidas quando a lista é longa
   const cabem=qdTudo?feitas.length:Math.max(3,10-faltam.length), escondidas=Math.max(0,feitas.length-cabem);
   qdDados=faltam.concat(feitas.slice(0,cabem));
