@@ -209,6 +209,11 @@
   .voo{position:fixed;left:0;top:0;z-index:80;pointer-events:none;background:#fff;border:1px solid #c9d6ba;border-radius:12px;box-shadow:0 18px 40px rgba(24,32,15,.24);padding:12px 16px;min-width:210px;max-width:290px;will-change:transform}
   .voo b{font-size:17px} .voo .p{float:right;color:var(--muted);margin-left:18px;line-height:1.6} .voo small{display:block;margin-top:4px;font-size:14px;color:var(--muted);font-weight:500}
   .voo.ok{border-color:#35601f} .voo.ok small{color:#35601f} .voo.nao{border-color:var(--danger)} .voo.nao small{color:var(--danger)}
+  .ns-dica{margin:-8px 0 18px;color:var(--muted);font-size:14px} .ns-dica b{color:var(--ink);font-weight:600} .ns-dica.on{color:#35601f} .ns-dica.on b{color:#35601f}
+  .troca{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(24,32,15,.22);padding:16px}
+  .troca label{display:block;font-weight:600;font-size:15px;margin-bottom:8px} .troca .ln{display:flex;gap:8px} .troca input{flex:1;min-width:0;min-height:42px} .troca .btn{min-height:42px}
+  .troca p{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .troca p.erro{color:var(--danger)} .troca .tirar{margin:12px 0 0;padding:12px 0 0;border:none;border-top:1px solid var(--line2);background:none;width:100%;text-align:left;color:#35601f;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .peg:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.2)} .peg.aberta{border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.16)}
   .px-dica{margin:0 0 10px;color:var(--muted);font-size:14px}
   .px tr.rodo td:first-child{box-shadow:inset 4px 0 0 #9fbf86} .px tr.rodo.mudou td:first-child{box-shadow:inset 4px 0 0 #35601f}
   input.fora-cad,input.fora-cad:focus{border-color:var(--danger);background:var(--dangerbg);box-shadow:none}
@@ -347,7 +352,7 @@
   <div class="wrap">
     <div id="vProg" style="display:none">
       <div class="dia"><div class="f"><label for="pxData">Dia da programação</label><input type="date" id="pxData"></div>
-        <form class="ns" id="nsForm" autocomplete="off"><div class="f"><label for="nsNum">Nº da nota</label><input id="nsNum" inputmode="numeric" placeholder="28165"></div><button class="btn btn-primary" id="nsBtn">Buscar nota</button></form>
+        <form class="ns" id="nsForm" autocomplete="off"><div class="f"><label for="nsNum">Nº da nota</label><input id="nsNum" placeholder="28165/28166" aria-describedby="nsDica"></div><button class="btn btn-primary" id="nsBtn">Buscar nota</button></form>
         <button class="btn btn-ghost" id="btnPlan">Importar planilha</button>
         <button class="btn btn-ghost" id="btnXml">Importar XML</button>
         <button class="btn btn-ghost" id="btnManual" aria-expanded="false">Programar manualmente</button>
@@ -355,6 +360,7 @@
         <input type="file" id="planArq" accept=".xlsx,.xls,.csv" style="display:none">
         <input type="file" id="xmlArq" accept=".xml,text/xml,application/xml" multiple style="display:none">
       </div>
+      <p class="ns-dica" id="nsDica"></p>
       <h2 class="man-tit" id="manTit" style="display:none"></h2>
       <form class="cad-form" id="manForm" style="display:none" autocomplete="off" novalidate>
         <div class="manual">
@@ -788,8 +794,8 @@ function espelhar(r,k){
   });
 }
 let juntarAssim='';
-async function juntarNotas(rs,arrastou){
-  const gs=gruposPx(); rs=[...new Map(rs.flatMap(r=>gs.has(r.id)?gs.get(r.id).membros:[r]).map(r=>[r.id,r])).values()].sort(porNota);
+async function juntarNotas(rs,como){
+  const direto=como==='barra', gs=gruposPx(); rs=[...new Map(rs.flatMap(r=>gs.has(r.id)&&!(direto&&gs.get(r.id).auto)?gs.get(r.id).membros:[r]).map(r=>[r.id,r])).values()].sort(porNota);
   if(!('viagem_grupo' in rs[0])){ avisar('Falta rodar o arquivo romaneio_rodotrem.sql no Supabase.',true); return; }
   if(rs.some(r=>!numNota(r.nf))){ avisar('Só dá para juntar linhas que têm nota.',true); return; }
   if(rs.length>4){ avisar('Junte no máximo 4 notas na mesma viagem.',true); return; }
@@ -797,14 +803,15 @@ async function juntarNotas(rs,arrastou){
   if(placas.length>1){ avisar('Essas notas estão com placas diferentes ('+juntaE(placas)+'). Acerte a placa antes de juntar.',true); return; }
   if(mots.length>1){ avisar('Essas notas estão com motoristas diferentes. Acerte o motorista antes de juntar.',true); return; }
   const soma=rs.reduce((a,r)=>a+pesoT(r),0), chave=rs.map(r=>r.id).join();
-  if(soma>LIMITE_RODO && juntarAssim!==chave){ juntarAssim=chave; avisar('Juntas somam '+brPeso(soma)+' t, mais do que um rodotrem leva. Se for isso mesmo, '+(arrastou?'arraste':'clique em Juntar')+' de novo.',true); return; }
+  if(soma>LIMITE_RODO && !direto && juntarAssim!==chave){ juntarAssim=chave; avisar('Juntas somam '+brPeso(soma)+' t, mais do que um rodotrem leva. Se for isso mesmo, '+(como?'arraste':'clique em Juntar')+' de novo.',true); return; }
   juntarAssim='';
   const id=rs[0].id, {error}=await supa.from('programacao').update({viagem_grupo:id}).in('id',rs.map(r=>r.id));
   if(error){ avisar(erroProg(error),true); return; }
   rs.forEach(r=>r.viagem_grupo=id); pxMarcadas.clear();
   const base=rs.find(r=>r.placa); if(base) espelhar(base,'placa'); else espelhar(rs.find(r=>r.motorista||r.origem)||rs[0],'');
   if(document.activeElement) document.activeElement.blur();
-  renderSuave(rs); avisar('Notas '+juntaE(rs.map(r=>r.nf))+' juntas em 1 viagem.'+(base?'':' Falta a placa, o motorista e a origem.'));
+  renderSuave(rs); avisar('Notas '+juntaE(rs.map(r=>r.nf))+' juntas em 1 viagem.'+(direto&&soma>LIMITE_RODO?' Somam '+brPeso(soma)+' t, confira.':'')+(base?'':' Falta a placa, o motorista e a origem.'));
+  return true;
 }
 async function separarNotas(g){
   for(const r of g.membros){ const {error}=await supa.from('programacao').update({viagem_grupo:r.id}).eq('id',r.id); if(error){ avisar(erroProg(error),true); return; } r.viagem_grupo=r.id; }
@@ -813,7 +820,7 @@ async function separarNotas(g){
 /* ---------- ARRASTAR NOTAS ----------
    Mouse: segura e puxa. Toque: segura um instante e puxa. A linha solta anda inteira; no rodotrem anda só a nota.
    Soltar em outra linha junta; puxar a nota do rodotrem para fora tira. Esc cancela. */
-const peg=r=>'<b class="peg" data-peg="'+r.id+'">'+esc(r.nf)+'</b>';
+const peg=r=>'<b class="peg'+(trocando&&trocando.id===r.id?' aberta':'')+'" data-peg="'+r.id+'" role="button" tabindex="0" title="Clique para trocar a nota. Segure e puxe para mover." aria-label="Trocar a nota '+esc(r.nf)+'">'+esc(r.nf)+'</b>';
 const semAnimar=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // redesenha a tabela com as linhas deslizando para o lugar novo
 function renderSuave(mexeu){
@@ -827,7 +834,7 @@ function renderSuave(mexeu){
     if(ids.has(tr.dataset.r)) [...tr.cells].forEach(c=>c.animate([{backgroundColor:'#cfe3b8'},{backgroundColor:getComputedStyle(c).backgroundColor}],{duration:900,easing:'ease-out'}));
   });
 }
-let arr=null;
+let arr=null, voouEm=0, trocando=null;
 const regPx=id=>pxRegs.find(r=>r.id===id);
 // o que acontece se soltar aqui
 function lerAlvo(){
@@ -871,12 +878,12 @@ function iniciarVoo(){
 function largarVoo(solta){
   if(!arr) return; const a=arr; clearTimeout(a.t); arr=null;
   if(!a.ativo){ if(pxPendente && !editandoPx()) renderPx(); return; }
-  document.body.classList.remove('arrastando'); $('pxLista').querySelectorAll('.saindo,.sobre,.naopode').forEach(x=>x.classList.remove('saindo','sobre','naopode'));
+  voouEm=Date.now(); document.body.classList.remove('arrastando'); $('pxLista').querySelectorAll('.saindo,.sobre,.naopode').forEach(x=>x.classList.remove('saindo','sobre','naopode'));
   const al=solta&&a.alvo||{}, vai=al.ok, ate=vai&&al.tr?al.tr.getBoundingClientRect():a.de;
   if(semAnimar() || (vai&&al.tirar)) a.voo.remove();
   else{ const f=a.voo.animate([{transform:'translate('+a.vx+'px,'+a.vy+'px)',opacity:1},{transform:'translate('+(vai?Math.max(8,ate.left+90):ate.left)+'px,'+ate.top+'px) scale(.8)',opacity:0}],{duration:200,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'}); f.onfinish=()=>a.voo.remove(); setTimeout(()=>a.voo.remove(),400); }
   if(!vai){ if(al.nao) avisar(al.txt+'. Acerte antes de juntar.',true); if(pxPendente && !editandoPx()) renderPx(); return; }
-  if(a.grupo) tirarNota(a.r,a.grupo,al.tirar?null:al.ms); else juntarNotas([...al.ms,a.r],true);
+  if(a.grupo) tirarNota(a.r,a.grupo,al.tirar?null:al.ms); else juntarNotas([...al.ms,a.r],'arrasto');
 }
 // tira uma nota do rodotrem; com "para", ela passa para a outra viagem e recebe placa, motorista e origem de lá
 async function tirarNota(r,g,para){
@@ -910,6 +917,69 @@ document.addEventListener('pointerup',e=>{ if(arr && e.pointerId===arr.ptr) larg
 document.addEventListener('pointercancel',e=>{ if(arr && e.pointerId===arr.ptr) largarVoo(false); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && arr) largarVoo(false); });
 window.addEventListener('blur',()=>largarVoo(false));
+$('pxLista').addEventListener('click',e=>{ const p=e.target.closest('[data-peg]'); if(p && Date.now()-voouEm>350){ e.stopPropagation(); abrirTroca(p.dataset.peg); } });
+$('pxLista').addEventListener('keydown',e=>{ const p=e.target.closest('[data-peg]'); if(p && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); e.stopPropagation(); abrirTroca(p.dataset.peg); } });
+/* ---------- TROCAR A NOTA ----------
+   Clique no número: a nota nova entra no lugar, com a placa, o motorista e a origem da viagem. A antiga volta para a lista sem placa. */
+function fecharTroca(){ if(!trocando) return; trocando.el.remove(); trocando=null; $('pxLista').querySelectorAll('.peg.aberta').forEach(x=>x.classList.remove('aberta')); }
+function posTroca(){
+  if(!trocando) return; const p=$('pxLista').querySelector('[data-peg="'+trocando.id+'"]'); if(!p){ if(!trocando.ocupado) fecharTroca(); return; }
+  const c=p.getBoundingClientRect(), el=trocando.el, h=el.offsetHeight; p.classList.add('aberta');
+  el.style.left=Math.max(8,Math.min(innerWidth-el.offsetWidth-8,c.left))+'px'; el.style.top=(c.bottom+8+h>innerHeight && c.top-h-8>0?c.top-h-8:c.bottom+8)+'px';
+}
+function abrirTroca(id){
+  const r=regPx(id), tr=r&&linhaTela(r); if(!tr) return; if(trocando){ if(trocando.ocupado) return; const era=trocando.id; fecharTroca(); if(era===id) return; }
+  acordarNs(); const rodo=!!tr.dataset.rs, el=document.createElement('form'); el.className='troca'; el.autocomplete='off'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Trocar a nota '+r.nf);
+  el.innerHTML='<label for="trNum">Trocar a nota '+esc(r.nf)+' por</label><div class="ln"><input id="trNum" inputmode="numeric" placeholder="Nº da nota nova"><button class="btn btn-primary">Trocar</button></div><p>A nova entra '+(rodo?'no rodotrem':'nesta viagem')+' com a mesma placa, motorista e origem.</p>'+(rodo?'<button type="button" class="tirar">Tirar a '+esc(r.nf)+' do rodotrem</button>':'');
+  document.body.appendChild(el); trocando={id,el}; posTroca(); if(!semAnimar()) el.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:140,easing:'ease-out'});
+  el.querySelector('input').focus({preventScroll:true});
+  el.addEventListener('submit',e=>{ e.preventDefault(); if(!trocando.ocupado) trocarNota(regPx(id),el.querySelector('input').value); });
+  if(rodo) el.querySelector('.tirar').addEventListener('click',()=>{ const x=regPx(id), g=x&&gruposPx().get(id); fecharTroca(); if(g) tirarNota(x,g); });
+}
+document.addEventListener('pointerdown',e=>{ if(trocando && !trocando.ocupado && !trocando.el.contains(e.target) && !e.target.closest('[data-peg]')) fecharTroca(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && trocando && !trocando.ocupado){ const p=$('pxLista').querySelector('[data-peg="'+trocando.id+'"]'); fecharTroca(); if(p) p.focus(); } });
+['scroll','resize'].forEach(ev=>window.addEventListener(ev,posTroca,{passive:true}));
+async function trocarNota(r,txt){
+  const el=trocando.el, bt=el.querySelector('.btn'), diz=t=>{ if(!trocando || trocando.el!==el){ avisar(t,true); return; } const p=el.querySelector('p'); p.textContent=t; p.className='erro'; posTroca(); };
+  const nums=notasDigitadas(txt).flat(), n=nums[0], dia=$('pxData').value;
+  if(!r){ fecharTroca(); avisar('Esta nota não está mais na lista.',true); return; }
+  if(nums.length!==1){ diz(nums.length?'Digite uma nota só.':'Digite o número da nota nova.'); return; }
+  if(n===String(Number(numNota(r.nf)))){ diz('Essa já é a nota desta viagem.'); return; }
+  const g=gruposPx().get(r.id); if(g && g.membros.some(m=>String(Number(numNota(m.nf)))===n)){ diz('A nota '+n+' já está neste rodotrem.'); return; }
+  const usar=async()=>{ // já na lista do dia: confere se está livre e troca
+    const l=noDia(n), x=l[0]; if(l.length!==1) return l.length?'Há mais de uma nota '+n+' neste dia. Junte arrastando a certa.':'';
+    if(x.v) return 'A nota '+n+' já foi apontada pelo motorista.';
+    const o=gruposPx().get(x.r.id); if(o && !o.auto) return 'A nota '+n+' já está em outro rodotrem. Tire de lá primeiro.';
+    const atual=regPx(r.id); if(!atual) return 'A nota '+r.nf+' não está mais na lista.';
+    fecharTroca(); await substituirNota(atual,x.r); return 'ok';
+  };
+  trocando.ocupado=true; bt.disabled=true; bt.textContent='Buscando';
+  try{
+    let t=await usar();
+    if(!t){
+      const b=await acharNotas([n]);
+      if(b.usar.length){ const m=await trazerNotas(b.usar,dia); t=await usar(); if(!t) t=m; }
+      else if(b.duvida.length){ fecharTroca(); escolherNota(b.duvida,dia,async()=>{ const u=await usar(); if(u && u!=='ok') avisar(u,true); }); $('pxEscolha').scrollIntoView({block:'center'}); return; }
+      else t=juntaE(b.recado).replace(/^a/,'A')+'. Confira o número ou importe o XML dela.';
+    }
+    if(t!=='ok') diz(t);
+  }catch(e){ diz(e.message||String(e)); }
+  finally{ if(trocando && trocando.el===el){ trocando.ocupado=false; bt.disabled=false; bt.textContent='Trocar'; posTroca(); } }
+}
+async function substituirNota(r,nova){
+  const g=gruposPx().get(r.id), pend=rasc.has(r.id), pl=linhaUnida(r), plN=linhaUnida(nova), dest=m=>m.destino||m.cliente||'';
+  const muda=async(ms,id)=>{ const {error}=await supa.from('programacao').update({viagem_grupo:id}).in('id',ms.map(m=>m.id)); if(error) throw error; ms.forEach(m=>m.viagem_grupo=id); };
+  try{
+    if(g){ const ms=[...g.membros.filter(m=>m!==r),nova].sort(porNota); await muda([r],r.id); await muda(ms,ms[0].id); }
+    ['placa','motorista','origem'].forEach(c=>nova[c]=r[c]); r.placa=''; r.motorista=r.origem=null;
+    if(plN) plN.juntada_em=null; if(pl) pl.juntada_em=nova.id;
+    guardarRascunho(r); guardarRascunho(nova);
+    await gravarLinha(r); if(!pend && !faltaDado(nova)) await gravarLinha(nova); // o que ainda não estava salvo continua esperando o Salvar
+    renderSuave([nova,...(g?g.membros:[])]);
+    avisar('Nota '+nova.nf+' no lugar da '+r.nf+'. A '+r.nf+' voltou para a lista, sem placa.'+(limpo(dest(r))!==limpo(dest(nova))?' O destino mudou: '+dest(nova)+'.':''));
+  }catch(e){ await carregarPx(); avisar(erroProg(e),true); }
+}
+const noDia=n=>pxDados.filter(x=>x.r && !x.oculta && numNota(x.r.nf) && String(Number(numNota(x.r.nf)))===n);
 $('pxLista').addEventListener('touchmove',e=>{ if(arr && arr.ativo) e.preventDefault(); },{passive:false});
 $('pxLista').addEventListener('contextmenu',e=>{ if(arr && arr.toque) e.preventDefault(); });
 $('pxLista').addEventListener('selectstart',e=>{ if(arr) e.preventDefault(); });
@@ -1011,6 +1081,7 @@ const editandoPx=()=>{ const a=document.activeElement; return a && a.tagName==='
 function renderPx(){
   if($('vProg').style.display==='none') return;
   if(arr){ pxPendente=true; return; } // nota sendo arrastada
+  if(trocando) setTimeout(posTroca);
   if(editandoPx()){ pxPendente=true; resumoPx(); return; } // alguém está digitando: não troca a tabela agora
   pxPendente=false;
   if(pxErro){ $('pxKpis').innerHTML=''; $('pxLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(pxErro)+'</div>'; return; }
@@ -1023,7 +1094,7 @@ function renderPx(){
   if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nada programado neste dia. Importe a planilha, as notas em XML ou as duas.</div>'; return; }
   const inp=(i,k,cls,r,l,rot)=>'<input class="'+cls+(r[k]?'':' vazio-c')+'" data-l="'+i+'" data-k="'+k+'" list="'+l+'" aria-label="'+rot+'" placeholder="'+rot+'" value="'+esc(r[k]||'').replace(/"/g,'&quot;')+'">';
   const soltas=pxDados.filter(x=>!x.v && numNota(x.r.nf)).length, temRodo=[...grupos.values()].some(g=>g.membros.every(m=>!pxDados.find(y=>y.r===m).v));
-  $('pxLista').innerHTML=(soltas>1?'<p class="px-dica">Rodotrem: segure uma nota e solte em cima da outra.'+(temRodo?' Para tirar, puxe a nota para fora.':'')+'</p>':'')+'<div class="tab px"><table><thead><tr><th>Situação</th><th>Nota</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th class="n">Peso entregue</th><th>Romaneio</th><th></th></tr></thead><tbody>'+
+  $('pxLista').innerHTML=(soltas?'<p class="px-dica">Clique no número para trocar a nota.'+(soltas>1?' Segure e solte em cima de outra para montar o rodotrem.':'')+(temRodo?' Puxe para fora para tirar.':'')+'</p>':'')+'<div class="tab px"><table><thead><tr><th>Situação</th><th>Nota</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th class="n">Peso entregue</th><th>Romaneio</th><th></th></tr></thead><tbody>'+
     pxDados.map((x,i)=>{
       const {r,v}=x, k=sitPx(x), dest=r&&(r.destino||r.cliente), c=r&&v&&cargaDaNota(r,v);
       const outro=r&&v&&dest&&(c?c.destino:v.destino)&&!emComum(dest,c?c.destino:v.destino);
@@ -1285,33 +1356,61 @@ async function trazerNotas(docs,dia){
 let nsAcordou=0;
 function acordarNs(){ if(!supa || Date.now()-nsAcordou<300000) return; nsAcordou=Date.now(); nsdocs({acao:'empresas'}).catch(()=>{}); }
 $('nsNum').addEventListener('focus',acordarNs);
+// "28548/15568" = rodotrem com as duas; vírgula ou espaço separa viagens
+function notasDigitadas(t){
+  t=t.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1').replace(/\s*[\/\\+]\s*/g,'/');
+  return (t.match(/\d+(?:\/+\d+)*/g)||[]).map(v=>[...new Set(v.match(/\d+/g).map(n=>String(Number(n))))]);
+}
+async function acharNotas(nums){
+  const {documentos}=await nsdocs({acao:'buscar',numeros:nums});
+  const nfe=documentos.filter(d=>/^(nf-?e|55)$/i.test(String(d.modelo).trim())), usar=[], duvida=[], recado=[];
+  nums.forEach(n=>{
+    const todas=nfe.filter(d=>d.numero===n), valem=todas.filter(d=>!/cancel|deneg|inutil/i.test(d.situacao)), nossas=valem.filter(d=>d.propria);
+    if(nossas.length===1) usar.push(nossas[0]);
+    else if(valem.length) duvida.push(...(nossas.length?nossas:valem));
+    else recado.push(todas.length?'a nota '+n+' está cancelada':'a nota '+n+' não está no nsdocs');
+  });
+  return {usar,duvida,recado};
+}
+// depois de trazer as notas, monta os rodotrens digitados com barra
+async function juntarPares(pares,msg){
+  const fora=[]; let feitos=0;
+  for(const v of pares){
+    const l=v.map(noDia); if(l.some(x=>x.length!==1 || x[0].v)){ fora.push(v); continue; }
+    if(await juntarNotas(l.map(x=>x[0].r),'barra')) feitos++; else return true; // o motivo já está na tela
+  }
+  if(fora.length) avisar((msg?msg+' ':'')+'Não foram juntadas: '+fora.map(v=>v.join('/')).join(', ')+'. As duas precisam estar neste dia.',true);
+  else if(feitos>1) avisar(feitos+' rodotrens montados.');
+  if(feitos){ const p=$('pxLista').querySelector('input.placa.vazio-c'); if(p) p.focus({preventScroll:true}); }
+  return feitos||fora.length;
+}
+function dicaNs(){
+  const vs=notasDigitadas($('nsNum').value), par=vs.filter(v=>v.length>1), d=$('nsDica'); d.classList.toggle('on',par.length>0);
+  d.innerHTML=par.length?'Rodotrem: '+par.map(v=>juntaE(v.map(n=>'<b>'+n+'</b>'))).join('; ')+(par.length>1?' entram juntas, cada par em 1 viagem.':' entram juntas em 1 viagem.'):'Rodotrem: digite as duas com barra, <b>28165/28166</b>. Para várias viagens, separe com vírgula.';
+}
+$('nsNum').addEventListener('input',dicaNs); dicaNs();
 function nsOcupado(sim){ $('nsBtn').disabled=sim; $('nsBtn').textContent=sim?'Buscando':'Buscar nota'; }
 $('nsForm').addEventListener('submit',async e=>{
   e.preventDefault(); if($('nsBtn').disabled) return;
   const dia=$('pxData').value; if(!dia){ avisar('Escolha o dia da programação.',true); return; }
-  const nums=[...new Set(($('nsNum').value.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1').match(/\d+/g)||[]).map(n=>String(Number(n))))];
+  const viagens=notasDigitadas($('nsNum').value), nums=[...new Set(viagens.flat())], pares=viagens.filter(v=>v.length>1);
+  if(pares.some(v=>v.length>4)){ avisar('Junte no máximo 4 notas na mesma viagem.',true); return; }
   if(!nums.length){ avisar('Digite o número da nota.',true); $('nsNum').focus(); return; }
   if(nums.length>20){ avisar('Busque até 20 notas de cada vez.',true); return; }
   nsOcupado(true); fecharEscolha();
   try{
-    const {documentos}=await nsdocs({acao:'buscar',numeros:nums});
-    const nfe=documentos.filter(d=>/^(nf-?e|55)$/i.test(String(d.modelo).trim())), usar=[], duvida=[], recado=[];
-    nums.forEach(n=>{
-      const todas=nfe.filter(d=>d.numero===n), valem=todas.filter(d=>!/cancel|deneg|inutil/i.test(d.situacao)), nossas=valem.filter(d=>d.propria);
-      if(nossas.length===1) usar.push(nossas[0]);
-      else if(valem.length) duvida.push(...(nossas.length?nossas:valem));
-      else recado.push(todas.length?'a nota '+n+' está cancelada':'a nota '+n+' não está no nsdocs');
-    });
+    const {usar,duvida,recado}=await acharNotas(nums);
     let msg=usar.length?await trazerNotas(usar,dia):'';
     if(recado.length) msg=(msg?msg+' ':'')+juntaE(recado).replace(/^a/,'A')+'.';
-    if(duvida.length) escolherNota(duvida,dia);
     if(msg) avisar(msg,!usar.length);
-    if(!recado.length) $('nsNum').value='';
+    if(duvida.length) escolherNota(duvida,dia,pares.length?()=>juntarPares(pares.filter(v=>v.every(n=>noDia(n).length))):null);
+    const prontos=pares.filter(v=>!v.some(n=>duvida.some(d=>d.numero===n))); if(prontos.length) await juntarPares(prontos,msg);
+    if(!recado.length){ $('nsNum').value=''; dicaNs(); }
   }catch(err){ avisar(err.message||String(err),true); }
   finally{ nsOcupado(false); }
 });
 // mais de uma nota com o mesmo número, ou nota emitida por outra empresa: a pessoa escolhe
-function escolherNota(docs,dia){
+function escolherNota(docs,dia,depois){
   const cx=$('pxEscolha');
   cx.innerHTML='<b>'+(docs.length>1?'Qual destas notas?':'Esta nota é de outra empresa. Confira antes de usar.')+'</b>'+docs.map((d,i)=>'<div class="ns-l"><span>Nota <b>'+esc(d.numero)+'</b>, '+esc(d.emitente)+' para '+esc(d.destinatario)+'<small>'+esc([d.municipio&&d.municipio+(d.uf?'/'+d.uf:''),d.data&&'emitida em '+(/^\d{4}-/.test(d.data)?dataBR(d.data):d.data)].filter(Boolean).join(', '))+'</small></span><button class="btn btn-primary" data-ns="'+i+'">Usar esta</button></div>').join('')+
     '<div class="ns-l"><button class="btn btn-ghost" id="nsFechar">Fechar</button></div>';
@@ -1319,7 +1418,7 @@ function escolherNota(docs,dia){
   $('nsFechar').addEventListener('click',fecharEscolha);
   cx.querySelectorAll('[data-ns]').forEach(b=>b.addEventListener('click',async()=>{
     const d=docs[+b.dataset.ns]; cx.querySelectorAll('button').forEach(x=>x.disabled=true); b.textContent='Buscando';
-    try{ avisar(await trazerNotas([d],dia)); const resto=docs.filter(x=>x.numero!==d.numero); if(resto.length) escolherNota(resto,dia); else fecharEscolha(); }
+    try{ avisar(await trazerNotas([d],dia)); const resto=docs.filter(x=>x.numero!==d.numero); if(resto.length) escolherNota(resto,dia,depois); else fecharEscolha(); if(depois) await depois(); }
     catch(err){ avisar(err.message||String(err),true); cx.querySelectorAll('button').forEach(x=>x.disabled=false); b.textContent='Usar esta'; }
   }));
 }
