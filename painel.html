@@ -73,6 +73,7 @@
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line2);border-radius:12px;margin-bottom:24px}
   .kpi{padding:18px 22px;border-left:1px solid var(--line2)}
   .kpi:first-child{border-left:none}
+  #pxKpis{grid-template-columns:1fr;width:max-content;min-width:180px} #pxKpis:empty{display:none}
   .kpi .lbl{font-size:14px;color:var(--muted)}
   .kpi .val{font-size:30px;line-height:1.2;font-weight:700;margin-top:4px;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
   .kpi .val small{font-size:16px;color:var(--muted);font-weight:500;letter-spacing:0}
@@ -752,7 +753,7 @@ function renderPx(){
   pxPendente=false;
   if(pxErro){ $('pxKpis').innerHTML=''; $('pxLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(pxErro)+'</div>'; return; }
   const ordem={completar:0,falta:1,fora:2,entregue:3};
-  pxDados=cruzar(pxRegs.filter(r=>!r.juntada_em),$('pxData').value).sort((a,b)=>ordem[sitPx(a)]-ordem[sitPx(b)] || (a.r&&b.r ? Number(numNota(a.r.nf))-Number(numNota(b.r.nf)) : 0));
+  pxDados=cruzar(pxRegs.filter(r=>!r.juntada_em),$('pxData').value).filter(x=>x.r).sort((a,b)=>ordem[sitPx(a)]-ordem[sitPx(b)] || (a.r&&b.r ? Number(numNota(a.r.nf))-Number(numNota(b.r.nf)) : 0));
   resumoPx();
   if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nada programado neste dia. Importe a planilha, as notas em XML ou as duas.</div>'; return; }
   const inp=(i,k,cls,r,l,rot)=>'<input class="'+cls+(r[k]?'':' vazio-c')+'" data-l="'+i+'" data-k="'+k+'" list="'+l+'" aria-label="'+rot+'" placeholder="'+rot+'" value="'+esc(r[k]||'').replace(/"/g,'&quot;')+'">';
@@ -796,11 +797,11 @@ function renderPx(){
 }
 // números do topo e a barra de origem, sem mexer na tabela
 function resumoPx(){
-  const vis=pxDados.filter(x=>!x.oculta), n=k=>vis.filter(x=>sitPx(x)===k).length;
+  const vis=pxDados.filter(x=>!x.oculta);
   const semPlaca=vis.filter(x=>x.r && !x.v && x.r.nota_id && !x.r.placa).length, semNota=vis.filter(x=>x.r && !x.v && daPlanilhaLivre(x.r)).length;
   // nota ainda sem placa e linha da planilha sem nota são a mesma viagem: não conta duas vezes
-  const dobro=Math.min(semPlaca,semNota), falta=n('falta')+n('completar')-dobro;
-  $('pxKpis').innerHTML=kpi('Programadas',vis.filter(x=>x.r).length-dobro,'')+kpi('Realizadas',n('entregue'),'')+kpi('Faltam',falta,falta?'warn':'')+kpi('Fora da programação',n('fora'),'');
+  const dobro=Math.min(semPlaca,semNota);
+  $('pxKpis').innerHTML=kpi('Programadas',vis.filter(x=>x.r).length-dobro,'');
   $('pxInfo').innerHTML=semPlaca&&semNota?'<b>'+plural(semPlaca,'nota sem placa','notas sem placa')+'</b> e <b>'+plural(semNota,'viagem da planilha sem nota','viagens da planilha sem nota')+'</b>. Coloque a placa na nota para puxar motorista e origem da planilha.':'';
   const pend=vis.filter(x=>x.r && !x.v && rasc.has(x.r.id)).length;
   $('pxSalvar').style.display=pend>1?'':'none'; $('pxSalvarTxt').textContent=pend+' linhas alteradas ainda não foram salvas.';
