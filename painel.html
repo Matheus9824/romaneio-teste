@@ -58,6 +58,8 @@
   .usu .btn{min-width:92px}
   .top-actions .btn{background:none;color:#e6ecdd}
   .top-actions .btn:hover{background:#33442a;color:#fff}
+  .top-actions .aba.on{background:#3b5030;color:#fff}
+  .top-actions .sep{width:1px;height:22px;background:#46563a;margin:0 8px;flex:none}
 
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border:1px solid transparent;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
   .btn-primary{background:var(--accent);color:#fff}
@@ -144,23 +146,22 @@
   .status-btn.sel-c{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
   .status-btn.sel-p{border-color:var(--danger);color:var(--danger);background:var(--dangerbg)}
 
-  .abas{display:flex;gap:26px;margin:-6px 0 22px;border-bottom:1px solid var(--line)}
-  .aba{background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 0;font-size:16px;font-weight:600;color:var(--muted);cursor:pointer}
-  .aba:hover{color:var(--ink)} .aba.on{border-color:var(--accent);color:var(--ink)}
   .selo.entregue{color:var(--ok);background:var(--okbg)}
   .selo.falta{color:var(--warn);background:var(--warnbg)}
   .selo.fora{color:#2f4a63;background:#e6edf4}
   .dia{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
-  .dia .btn{min-height:42px}
+  .dia .btn{min-height:42px} #btnGuardadas{margin-left:auto}
+  .man-tit{font-size:17px;margin:0 0 10px}
+  #manForm{background:var(--card);border:1px solid var(--line2)}
   .solte{outline:3px dashed var(--accent);outline-offset:8px;border-radius:12px}
   #pxEscolha{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 20px}
   .px-info{margin:0 0 12px;color:var(--muted);font-size:14px} .px-info b{color:var(--ink)}
   .origem-todas{display:flex;align-items:flex-end;gap:12px;background:var(--soft);border-radius:10px;padding:14px 16px;margin-bottom:16px}
   .origem-todas .f{display:flex;flex-direction:column;gap:6px;flex:1;max-width:460px}
   .selo.completar{color:var(--danger);background:var(--dangerbg)}
-  .px td{padding:12px} .px th{padding:12px}
+  .px td,.px th{padding:12px 9px} .px td:first-child,.px th:first-child{padding-left:14px}
   .px input{min-height:40px;padding:6px 10px;font-size:14px;background:#fff}
-  .px input.placa{width:112px;font-weight:600;text-transform:uppercase} .px input.mot{min-width:170px} .px input.ori{min-width:220px}
+  .px input.placa{width:112px;font-weight:600;text-transform:uppercase} .px input.mot{min-width:140px} .px input.ori{min-width:180px} .tab.px{overflow-x:auto} .px .cad-mini{padding:6px 7px}
   .px input.faltou.faltou,.px input.faltou.faltou:focus{border-color:var(--danger);background:var(--dangerbg);box-shadow:none}
   .px .btn{min-height:38px;padding:6px 14px}
   .px tr.mudou td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
@@ -168,7 +169,7 @@
   .px input.vazio-c{border-color:#d9a441;background:#fffaf0}
   .px .dest{display:block;font-weight:600;margin-top:6px;font-size:14px}
   .px .dest::before{content:"Para ";font-weight:400;color:var(--muted)}
-  @media(max-width:860px){ .dia{flex-wrap:wrap} .origem-todas{flex-direction:column;align-items:stretch} .px tbody td{align-items:center} .px input.placa,.px input.mot{width:190px;min-width:0} .px input.ori{width:100%} }
+  @media(max-width:860px){ .dia{flex-wrap:wrap} #btnGuardadas{margin-left:0} .origem-todas{flex-direction:column;align-items:stretch} .px tbody td{align-items:center} .px input.placa,.px input.mot{width:190px;min-width:0} .px input.ori{width:100%} }
   .dia .f{display:flex;flex-direction:column;gap:6px;width:180px}
   textarea{font:inherit;font-size:15px;width:100%;min-height:76px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);resize:vertical}
   textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.16)}
@@ -214,9 +215,6 @@
   .cad-mini:hover{background:var(--soft)}
   .cad-mini.del{color:var(--danger)}
 
-  .modos{display:flex;gap:6px;margin-bottom:16px}
-  .modos button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;min-height:40px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}
-  .modos button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .manual{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 12px}
   .manual>div{display:flex;flex-direction:column;gap:6px;min-width:0;grid-column:span 2} .manual .m3{grid-column:span 3}
   .manual .fim{grid-column:1/-1;flex-direction:row;gap:8px}
@@ -292,7 +290,9 @@
       </div>
     </div>
     <div class="top-actions">
-      <button class="btn" id="btnProgramacao">Programação</button>
+      <button class="btn aba on" data-v="viagens">Viagens</button>
+      <button class="btn aba" data-v="prog" id="btnProgramacao">Programação</button>
+      <span class="sep"></span>
       <button class="btn" id="btnCadastros">Cadastros</button>
       <button class="btn" id="btnUsuarios">Usuários</button>
       <button class="btn" id="btnExcel">Exportar</button>
@@ -303,17 +303,29 @@
   </div></div>
 
   <div class="wrap">
-    <div class="abas">
-      <button class="aba on" data-v="viagens">Viagens</button>
-      <button class="aba" data-v="prog">Programado x realizado</button>
-    </div>
     <div id="vProg" style="display:none">
       <div class="dia"><div class="f"><label for="pxData">Dia da programação</label><input type="date" id="pxData"></div>
         <button class="btn btn-primary" id="btnPlan">Importar planilha</button>
         <button class="btn btn-primary" id="btnXml">Importar notas (XML)</button>
+        <button class="btn btn-primary" id="btnManual" aria-expanded="false">Programar manualmente</button>
+        <button class="btn btn-ghost" id="btnGuardadas">Programações guardadas</button>
         <input type="file" id="planArq" accept=".xlsx,.xls,.csv" style="display:none">
         <input type="file" id="xmlArq" accept=".xml,text/xml,application/xml" multiple style="display:none">
       </div>
+      <h2 class="man-tit" id="manTit" style="display:none"></h2>
+      <form class="cad-form" id="manForm" style="display:none" autocomplete="off" novalidate>
+        <div class="manual">
+          <div><label for="manData">Data</label><input type="date" id="manData"></div>
+          <div><label for="manPlaca">Placa do cavalo</label><input id="manPlaca" list="dlPlacas" style="text-transform:uppercase"></div>
+          <div><label for="manNf">Nota</label><input id="manNf" inputmode="numeric"></div>
+          <div class="m3"><label for="manMotorista">Motorista</label><input id="manMotorista" list="dlMotoristas"></div>
+          <div class="m3"><label for="manPeso">Peso NF (opcional)</label><input id="manPeso" inputmode="decimal"></div>
+          <div class="m3"><label for="manOrigem">Origem</label><input id="manOrigem" list="dlOrigens"></div>
+          <div class="m3"><label for="manDestino">Destino</label><input id="manDestino" list="dlDestinos"></div>
+          <div class="fim"><button class="btn btn-primary" id="manSalvar">Programar viagem</button><button type="button" class="btn btn-ghost" id="manCancelar">Fechar</button></div>
+        </div>
+        <datalist id="dlPlacasPx"></datalist><datalist id="dlPlacas"></datalist><datalist id="dlMotoristas"></datalist><datalist id="dlOrigens"></datalist><datalist id="dlDestinos"></datalist>
+      </form>
       <div class="prog-escolha" id="pxEscolha" style="display:none"></div>
       <div class="kpis" id="pxKpis"></div>
       <div class="origem-todas" id="pxOrigem" style="display:none">
@@ -404,40 +416,10 @@
 <div class="modal-bg" id="progBg">
   <div class="modal">
     <div class="modal-top">
-      <h2>Programação</h2>
+      <h2>Programações guardadas</h2>
       <button class="modal-x" id="progX" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body">
-      <div class="modos" id="progModos">
-        <button type="button" data-m="planilha" class="on">Importar planilha</button>
-        <button type="button" data-m="manual">Programar manualmente</button>
-      </div>
-      <form class="cad-form" id="manForm" style="display:none" autocomplete="off" novalidate>
-        <div class="manual">
-          <div><label for="manData">Data</label><input type="date" id="manData"></div>
-          <div><label for="manPlaca">Placa do cavalo</label><input id="manPlaca" list="dlPlacas" style="text-transform:uppercase"></div>
-          <div><label for="manNf">Nota</label><input id="manNf" inputmode="numeric"></div>
-          <div class="m3"><label for="manMotorista">Motorista</label><input id="manMotorista" list="dlMotoristas"></div>
-          <div class="m3"><label for="manPeso">Peso NF (opcional)</label><input id="manPeso" inputmode="decimal"></div>
-          <div class="m3"><label for="manOrigem">Origem</label><input id="manOrigem" list="dlOrigens"></div>
-          <div class="m3"><label for="manDestino">Destino</label><input id="manDestino" list="dlDestinos"></div>
-          <div class="fim"><button class="btn btn-primary" id="manSalvar">Programar viagem</button><button type="button" class="btn btn-ghost" id="manCancelar" style="display:none">Cancelar</button></div>
-        </div>
-        <datalist id="dlPlacasPx"></datalist><datalist id="dlPlacas"></datalist><datalist id="dlMotoristas"></datalist><datalist id="dlOrigens"></datalist><datalist id="dlDestinos"></datalist>
-      </form>
-      <div class="cad-form" id="planForm">
-        <div class="row">
-          <div class="fld"><label for="progData">Data da programação</label><input type="date" id="progData"></div>
-          <div class="fld" style="flex:2">
-            <label for="progArquivo">Importar planilha (.xlsx) do dia</label>
-            <input type="file" id="progArquivo" accept=".xlsx,.xls">
-          </div>
-          <button class="btn btn-primary" id="progImportar">Importar</button>
-        </div>
-        <p class="nota">Colunas da planilha: Placa Cavalo, Motorista, Tipo, Saída, Cliente, Unidade, Volume, Peso NF e Observação.</p>
-        <div class="prog-escolha" id="progEscolha" style="display:none"></div>
-      </div>
-      <h3>Programações guardadas</h3>
       <div class="prog-filtros">
         <div class="f busca"><label for="pgBusca">Buscar</label><input id="pgBusca" placeholder="Placa, nota, motorista, origem ou cliente"></div>
         <div class="f"><label for="pgDe">De</label><input type="date" id="pgDe"></div>
@@ -657,6 +639,7 @@ $('pxData').addEventListener('change',()=>{ pxRegs=[]; pxDados=[]; fecharEscolha
 document.querySelectorAll('.aba').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.aba').forEach(x=>x.classList.toggle('on',x===b));
   $('vProg').style.display=b.dataset.v==='prog'?'':'none'; $('vViagens').style.display=b.dataset.v==='prog'?'none':'';
+  window.scrollTo(0,0);
   if(b.dataset.v==='prog'){ carregarPx(); carregarListas(); }
 }));
 async function carregarPx(){
@@ -760,7 +743,7 @@ function renderPx(){
         '<td data-l="Placa">'+inp(i,'placa','placa',r,'dlPlacas','Placa')+'</td><td data-l="Motorista">'+inp(i,'motorista','mot',r,'dlMotoristas','Motorista')+'</td>'+
         '<td class="rota-cell">'+inp(i,'origem','ori',r,'dlOrigens','Origem')+'<span class="dest">'+esc(dest||'destino não informado')+'</span>'+avisoPlanilha(r)+'</td>'+
         '<td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td><td data-l="Peso entregue" class="n">-</td><td data-l="Romaneio">-</td>'+
-        '<td class="acoes"><button class="btn btn-primary" data-sv="'+i+'"'+(rasc.has(r.id)||faltaDado(r)?'':' style="display:none"')+'>Salvar</button><button class="cad-mini del" data-ex="'+i+'">Excluir</button></td></tr>';
+        '<td class="acoes"><button class="btn btn-primary" data-sv="'+i+'"'+(rasc.has(r.id)||faltaDado(r)?'':' style="display:none"')+'>Salvar</button><button class="cad-mini" data-ed-px="'+i+'">Editar</button><button class="cad-mini del" data-ex="'+i+'">Excluir</button></td></tr>';
       return '<tr data-i="'+i+'" tabindex="0">'+selo+
         '<td data-l="Placa" class="nw"><b>'+esc((r&&r.placa)||v.placa||'-')+'</b></td>'+
         '<td data-l="Motorista">'+esc((r&&r.motorista)||v.motorista||'-')+(trocou?'<small class="rep">Quem fez: '+esc(v.motorista)+'</small>':'')+'</td>'+
@@ -785,6 +768,7 @@ function renderPx(){
     });
   });
   $('pxLista').querySelectorAll('[data-sv]').forEach(b=>b.addEventListener('click',()=>salvarLinhas([pxDados[+b.dataset.sv].r])));
+  $('pxLista').querySelectorAll('[data-ed-px]').forEach(b=>b.addEventListener('click',()=>editarProg(pxDados[+b.dataset.edPx].r)));
   $('pxLista').querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>excluirProg(pxDados[+b.dataset.ex].r,b)));
 }
 // números do topo e a barra de origem, sem mexer na tabela
@@ -951,7 +935,7 @@ $('xmlArq').addEventListener('change',e=>{ if(e.target.files.length) importarXml
   e.preventDefault(); $('vProg').classList.toggle('solte',ev==='dragover');
   if(ev!=='drop') return;
   const fs=[...e.dataTransfer.files], pl=fs.find(f=>/\.(xlsx?|csv)$/i.test(f.name)), xs=fs.filter(f=>/\.xml$/i.test(f.name));
-  (async()=>{ if(pl){ caixaEscolha='pxEscolha'; await importarPlanilha(pl,$('pxData').value); } if(xs.length) await importarXml(xs); if(!pl&&!xs.length) avisar('Arraste a planilha (.xlsx) ou as notas (.xml).'); })();
+  (async()=>{ if(pl){ await importarPlanilha(pl,$('pxData').value); } if(xs.length) await importarXml(xs); if(!pl&&!xs.length) avisar('Arraste a planilha (.xlsx) ou as notas (.xml).'); })();
 }));
 
 /* ---------- KPIs (sempre de acordo com o filtro aplicado) ---------- */
@@ -1379,22 +1363,20 @@ async function toggleCad(id, ativar){
 }
 
 /* ================= PROGRAMAÇÃO ================= */
-$('btnProgramacao').addEventListener('click',()=>{
-  $('progBg').classList.add('show');
-  if(!$('progData').value) $('progData').value=hojeLocal();
-  fecharEscolha(); carregarProgLista(); carregarListas();
-});
+$('btnGuardadas').addEventListener('click',()=>{ $('progBg').classList.add('show'); carregarProgLista(); });
 $('progX').addEventListener('click',()=>$('progBg').classList.remove('show'));
 $('progBg').addEventListener('click',e=>{ if(e.target===$('progBg')) $('progBg').classList.remove('show'); });
-$('progData').addEventListener('change',fecharEscolha);
-$('progArquivo').addEventListener('change',fecharEscolha);
 /* ---------- PROGRAMAR MANUALMENTE ---------- */
-let manEditId=null, manMot=[];
-function modoProg(m){
-  $('progModos').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('manForm').style.display=m==='manual'?'':'none'; $('planForm').style.display=m==='manual'?'none':'';
+let manEditId=null, manEditReg=null, manMot=[];
+function abrirManual(abre){
+  ['manForm','manTit'].forEach(id=>$(id).style.display=abre?'':'none');
+  $('manTit').textContent=manEditId?'Editar programação':'Programar manualmente'; $('btnManual').setAttribute('aria-expanded',abre);
 }
-$('progModos').addEventListener('click',e=>{ const m=e.target.dataset.m; if(!m) return; if(manEditId) limparManual(); modoProg(m); if(m==='manual') $('manPlaca').focus(); });
+$('btnManual').addEventListener('click',()=>{
+  const aberto=$('manForm').style.display!=='none';
+  if(aberto && !manEditId){ abrirManual(false); return; }
+  limparManual(); $('manData').value=$('pxData').value||hojeLocal(); abrirManual(true); $('manPlaca').focus();
+});
 $('manData').value=hojeLocal();
 // sugestões vindas dos cadastros, com os mesmos nomes que aparecem no app do motorista
 async function carregarListas(){
@@ -1414,15 +1396,17 @@ $('manPlaca').addEventListener('change',()=>{
 });
 function limparManual(){
   manEditId=null; ['manPlaca','manNf','manMotorista','manPeso','manOrigem','manDestino'].forEach(id=>$(id).value='');
-  $('manSalvar').textContent='Programar viagem'; $('manCancelar').style.display='none';
+  $('manSalvar').textContent='Programar viagem'; $('manTit').textContent='Programar manualmente';
 }
-$('manCancelar').addEventListener('click',limparManual);
+$('manCancelar').addEventListener('click',()=>{ limparManual(); abrirManual(false); });
 function editarProg(r){
-  modoProg('manual'); manEditId=r.id;
+  // abre no dia daquela programação, com o formulário preenchido
+  $('progBg').classList.remove('show'); const dia=String(r.data_programacao).slice(0,10);
+  if($('pxData').value!==dia){ $('pxData').value=dia; pxRegs=[]; pxDados=[]; carregarPx(); }
+  manEditId=r.id; manEditReg=r; abrirManual(true);
   $('manData').value=String(r.data_programacao).slice(0,10); $('manPlaca').value=r.placa||''; $('manNf').value=r.nf||''; $('manMotorista').value=r.motorista||'';
   $('manPeso').value=r.peso_nf||''; $('manOrigem').value=r.origem||''; $('manDestino').value=r.destino||r.cliente||'';
-  $('manSalvar').textContent='Salvar alteração'; $('manCancelar').style.display='';
-  $('progBg').scrollTop=0; $('manPlaca').focus();
+  $('manSalvar').textContent='Salvar alteração'; window.scrollTo(0,0); $('manPlaca').focus();
 }
 $('manForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -1438,10 +1422,20 @@ $('manForm').addEventListener('submit',async e=>{
       : await supa.from('programacao').insert({...reg,manual:true}).select('id');
     if(error) throw error;
     if(!data.length) throw new Error('esta programação não existe mais');
-    limparManual(); mostrarDia(reg.data_programacao); carregarPx();
+    if(editando){
+      rasc.delete(editando);
+      // nota com outra placa ou outro dia: desfaz a união com a linha antiga da planilha e procura a nova
+      if(manEditReg.nota_id && (normPlaca(manEditReg.placa)!==normPlaca(reg.placa) || String(manEditReg.data_programacao).slice(0,10)!==reg.data_programacao)){
+        const {error:e2}=await supa.from('programacao').update({juntada_em:null}).eq('juntada_em',editando); if(e2) throw e2;
+        await juntarPlanilha(reg.data_programacao);
+      }
+    }
+    limparManual(); if(editando) abrirManual(false);
+    if($('pxData').value!==reg.data_programacao){ $('pxData').value=reg.data_programacao; pxRegs=[]; pxDados=[]; }
+    await carregarPx();
     avisar(editando?'Programação alterada.':'Viagem programada para '+reg.placa+' em '+dataBR(reg.data_programacao)+'.');
     if(!editando) $('manPlaca').focus();
-  }catch(e){ avisar(erroProg(e)); }
+  }catch(e){ avisar(erroProg(e),true); }
   finally{ b.disabled=false; }
 });
 // primeiro clique pede confirmação no próprio botão
@@ -1450,22 +1444,13 @@ function excluirProg(r,b){
   b.disabled=true;
   supa.from('programacao').delete().eq('id',r.id).then(({error})=>{
     if(error){ b.disabled=false; avisar('Não foi possível excluir: '+error.message); return; }
-    if(manEditId===r.id) limparManual();
+    if(manEditId===r.id){ limparManual(); abrirManual(false); }
     rasc.delete(r.id);
     pgRegs=pgRegs.filter(x=>x.id!==r.id); renderProgLista(); carregarPx(); avisar('Programação excluída.');
   });
 }
 function erroProg(e){ const m=e.message||String(e); return /'?(nf|manual)'? column/.test(m)?'Falta rodar o arquivo romaneio_programacao_manual.sql no Supabase.':/juntada_em/.test(m)?'Falta rodar o arquivo romaneio_planilha_e_nota.sql no Supabase.':'Não foi salvo: '+m; }
-// garante que o dia gravado apareça na lista
-function mostrarDia(data){
-  $('pgBusca').value='';
-  if($('pgDe').value && $('pgDe').value>data) $('pgDe').value=data;
-  if($('pgAte').value && $('pgAte').value<data) $('pgAte').value=data;
-  carregarProgLista();
-}
-
-let caixaEscolha='progEscolha'; // onde aparece a pergunta acrescentar/substituir
-function fecharEscolha(){ ['progEscolha','pxEscolha'].forEach(id=>{ $(id).style.display='none'; $(id).innerHTML=''; }); }
+function fecharEscolha(){ $('pxEscolha').style.display='none'; $('pxEscolha').innerHTML=''; }
 // abre mostrando os últimos 7 dias e o que já estiver programado para a frente
 (()=>{ const d=new Date(); d.setDate(d.getDate()-7); $('pgDe').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
 ['pgDe','pgAte'].forEach(id=>$(id).addEventListener('change',carregarProgLista));
@@ -1492,9 +1477,8 @@ function lerPlanilha(wb){
   }
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
 }
-$('progImportar').addEventListener('click',()=>{ caixaEscolha='progEscolha'; importarPlanilha($('progArquivo').files[0],$('progData').value); });
 $('btnPlan').addEventListener('click',()=>$('planArq').click());
-$('planArq').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; caixaEscolha='pxEscolha'; await importarPlanilha(f,$('pxData').value); $('planArq').value=''; });
+$('planArq').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; await importarPlanilha(f,$('pxData').value); $('planArq').value=''; });
 async function importarPlanilha(f,data){
   if(!data){ avisar('Escolha a data da programação.'); return; }
   if(!f){ avisar('Selecione a planilha (.xlsx).'); return; }
@@ -1531,10 +1515,10 @@ async function importarPlanilha(f,data){
     const daPlanilha=antigas.filter(a=>!a.manual), manuais=antigas.length-daPlanilha.length;
     if(!daPlanilha.length){ await gravarProg(regs,data,[]); return; }
     // já existe programação nesse dia: pergunta antes
-    $(caixaEscolha).innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(daPlanilha.length,'viagem','viagens')+'.</b>'+
+    $('pxEscolha').innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(daPlanilha.length,'viagem','viagens')+'.</b>'+
       '<p>Acrescentar mantém as que já estão e inclui só as linhas novas. Substituir troca todas pelas da planilha.'+(manuais?' As notas em XML e as programadas manualmente continuam.':'')+'</p>'+
       '<div><button class="btn btn-primary" id="peMais">Acrescentar</button><button class="btn btn-ghost" id="peTroca">Substituir</button><button class="btn btn-ghost" id="peNao">Cancelar</button></div>';
-    $(caixaEscolha).style.display='';
+    $('pxEscolha').style.display='';
     $('peNao').addEventListener('click',fecharEscolha);
     $('peTroca').addEventListener('click',()=>gravarProg(regs,data,daPlanilha));
     $('peMais').addEventListener('click',()=>gravarProg(soNovas(regs,daPlanilha),data,[]));
@@ -1549,7 +1533,7 @@ function soNovas(regs,antigas){
 }
 async function gravarProg(regs,data,apagar){
   if(!regs.length){ fecharEscolha(); avisar('Nada a acrescentar: todas as linhas da planilha já estão gravadas.'); return; }
-  $(caixaEscolha).querySelectorAll('button').forEach(b=>b.disabled=true); $('progImportar').disabled=true;
+  $('pxEscolha').querySelectorAll('button').forEach(b=>b.disabled=true); $('btnPlan').disabled=true;
   try{
     // grava a nova primeiro: se falhar, a anterior continua valendo
     const {error}=await supa.from('programacao').insert(regs);
@@ -1560,10 +1544,9 @@ async function gravarProg(regs,data,apagar){
     }
     const juntas=await juntarPlanilha(data);
     avisar(plural(regs.length,'viagem programada','viagens programadas')+' para '+dataBR(data)+(juntas?', '+plural(juntas,'já unida à nota','já unidas às notas'):'')+'.');
-    $('progArquivo').value='';
-    mostrarDia(data); if(editandoPx()) document.activeElement.blur(); await carregarPx();
+    if(editandoPx()) document.activeElement.blur(); await carregarPx();
   }catch(e){ avisar(erroProg(e)); }
-  finally{ fecharEscolha(); $('progImportar').disabled=false; }
+  finally{ fecharEscolha(); $('btnPlan').disabled=false; }
 }
 
 let pgRegs=[], pgVez=0;
@@ -1593,7 +1576,7 @@ function renderProgLista(){
   let h='';
   dias.forEach((rs,d)=>{
     const sem=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
-    h+='<div class="prog-dia"><div><b>'+dataBR(d)+'</b><span>'+sem+', '+plural(rs.length,'viagem','viagens')+'</span></div><button class="cad-mini" data-dia="'+d+'">Ver realizado</button></div>'+
+    h+='<div class="prog-dia"><div><b>'+dataBR(d)+'</b><span>'+sem+', '+plural(rs.length,'viagem','viagens')+'</span></div><button class="cad-mini" data-dia="'+d+'">Abrir este dia</button></div>'+
       '<div class="tab"><table><thead><tr><th>Placa</th><th>Nota</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th></th></tr></thead><tbody>'+
       rs.map(r=>'<tr><td data-l="Placa" class="nw"><b>'+esc(r.placa||'Sem placa')+'</b>'+(r.nota_id?'<small>XML</small>':r.manual?'<small>Manual</small>':'')+'</td><td data-l="Nota">'+esc(r.nf||'-')+'</td><td data-l="Motorista">'+esc(r.motorista||'-')+'</td>'+
         '<td class="rota-cell">'+rotaHtml(r.origem,r.destino||r.cliente)+'</td><td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td>'+
@@ -1606,7 +1589,7 @@ function renderProgLista(){
   $('progLista').querySelectorAll('[data-px]').forEach(b=>b.addEventListener('click',()=>excluirProg(reg(b.dataset.px),b)));
   $('progLista').querySelectorAll('[data-dia]').forEach(b=>b.addEventListener('click',()=>{
     $('progBg').classList.remove('show'); $('pxData').value=b.dataset.dia; pxRegs=[];
-    document.querySelector('.aba[data-v="prog"]').click();
+    $('btnProgramacao').click();
   }));
 }
 </script>
