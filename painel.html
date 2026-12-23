@@ -151,6 +151,9 @@
   .selo.falta{color:var(--warn);background:var(--warnbg)}
   .selo.fora{color:#2f4a63;background:#e6edf4}
   .dia{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
+  .dia{flex-wrap:wrap} .ns{display:flex;align-items:flex-end;gap:8px} .dia .ns .f{width:128px}
+  #pxEscolha .ns-l b{display:inline;margin:0}
+  .ns-l{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0;margin-top:10px} .ns-l small{display:block;color:var(--muted);font-size:13px}
   .dia .btn{min-height:42px} #btnGuardadas{margin-left:auto}
   .man-tit{font-size:17px;margin:0 0 10px}
   #manForm{background:var(--card);border:1px solid var(--line2)}
@@ -322,9 +325,10 @@
   <div class="wrap">
     <div id="vProg" style="display:none">
       <div class="dia"><div class="f"><label for="pxData">Dia da programação</label><input type="date" id="pxData"></div>
-        <button class="btn btn-primary" id="btnPlan">Importar planilha</button>
-        <button class="btn btn-primary" id="btnXml">Importar notas (XML)</button>
-        <button class="btn btn-primary" id="btnManual" aria-expanded="false">Programar manualmente</button>
+        <form class="ns" id="nsForm" autocomplete="off"><div class="f"><label for="nsNum">Nº da nota</label><input id="nsNum" inputmode="numeric" placeholder="28165"></div><button class="btn btn-primary" id="nsBtn">Buscar nota</button></form>
+        <button class="btn btn-ghost" id="btnPlan">Importar planilha</button>
+        <button class="btn btn-ghost" id="btnXml">Importar XML</button>
+        <button class="btn btn-ghost" id="btnManual" aria-expanded="false">Programar manualmente</button>
         <button class="btn btn-ghost" id="btnGuardadas">Programações guardadas</button>
         <input type="file" id="planArq" accept=".xlsx,.xls,.csv" style="display:none">
         <input type="file" id="xmlArq" accept=".xml,text/xml,application/xml" multiple style="display:none">
@@ -973,13 +977,36 @@ function lerNota(txt){
   const un=itens.length&&itens.every(x=>x.u===itens[0].u)?itens[0].u:'', soma=itens.reduce((a,x)=>a+x.q,0);
   const kg=[...inf.getElementsByTagNameNS('*','pesoL')].reduce((a,n)=>a+(Number(n.textContent)||0),0);
   const peso=['t','m³','sc'].includes(un)&&soma?brPeso(soma)+(un==='t'?'':' '+un):(kg?brPeso(kg/1000):null);
-  return {nf,nota_id:(val('emit','CNPJ')||val('emit','CPF'))+'/'+val('ide','serie')+'/'+nf,nome,cidade,uf,peso};
+  const placa=normPlaca(val('transp','veicTransp','placa'));
+  return {placa,nf,nota_id:(val('emit','CNPJ')||val('emit','CPF'))+'/'+val('ide','serie')+'/'+nf,nome,cidade,uf,peso};
 }
 // usa o cliente do cadastro quando nome e cidade batem, para sair igual ao app do motorista
 function destinoDaNota(n){
   const c=pxClientes.find(c=>normTxt(c.nome)===normTxt(n.nome) && normTxt(c.cidade)===normTxt(n.cidade));
   const nome=(c?c.nome:n.nome).toUpperCase(), cid=(c?c.cidade||'':n.cidade).toUpperCase();
   return nome+(cid&&!normTxt(nome).includes(normTxt(cid))?' '+cid:'');
+}
+// grava as notas lidas no dia escolhido e devolve o recado para a pessoa
+async function gravarNotas(notas,dia,ignorados){
+  const {data:cs}=await supa.from('clientes').select('nome,cidade').eq('ativo',true); pxClientes=cs||[];
+  const ja=[];
+  for(const l of lotes(notas.map(n=>n.nota_id))){ const {data,error}=await supa.from('programacao').select('nota_id,nf,data_programacao').in('nota_id',l); if(error) throw error; ja.push(...data); }
+  const tem=new Set(ja.map(x=>x.nota_id));
+  const novas=notas.filter(n=>!tem.has(n.nota_id)).map(n=>({data_programacao:dia,placa:'',nf:n.nf,nota_id:n.nota_id,cliente:n.nome,unidade:[n.cidade,n.uf].filter(Boolean).join('/'),destino:destinoDaNota(n),peso_nf:n.peso,manual:true}));
+  if(novas.length){ const {error}=await supa.from('programacao').insert(novas); if(error) throw error; }
+  const m=[novas.length?plural(novas.length,'nota importada','notas importadas')+' para '+dataBR(dia):'Nenhuma nota nova'];
+  if(ja.length) m.push(ja.length===1?'a nota '+ja[0].nf+' já estava em '+dataBR(ja[0].data_programacao):ja.length+' já tinham sido importadas');
+  if(ignorados) m.push(plural(ignorados,'arquivo ignorado','arquivos ignorados')+' por não ser nota');
+  if(editandoPx()) document.activeElement.blur();
+  await carregarPx();
+  // a placa que veio na nota já entra na linha e puxa motorista e origem; falta só conferir e salvar
+  if(!cad.origem) await carregarListas();
+  notas.filter(n=>n.placa && !tem.has(n.nota_id)).forEach(n=>{
+    const r=pxRegs.find(x=>x.nota_id===n.nota_id), l=r&&!r.placa&&linhaTela(r), x=l&&l.querySelector('[data-k="placa"]');
+    if(x){ x.value=n.placa; mudarCelula(r,x); }
+  });
+  const p=$('pxLista').querySelector('input.placa.vazio-c')||$('pxLista').querySelector('input.vazio-c'); if(p) p.focus();
+  return m.join('; ')+'.';
 }
 async function importarXml(files){
   const dia=$('pxData').value; if(!dia){ avisar('Escolha o dia da programação.'); return; }
@@ -988,21 +1015,61 @@ async function importarXml(files){
     const lidas=await Promise.all([...files].map(f=>f.text().then(lerNota).catch(()=>null)));
     const notas=[...new Map(lidas.filter(Boolean).map(n=>[n.nota_id,n])).values()], ignorados=lidas.filter(n=>!n).length;
     if(!notas.length){ avisar('Nenhuma nota encontrada nesses arquivos. Escolha o XML da NF-e.'); return; }
-    const {data:cs}=await supa.from('clientes').select('nome,cidade').eq('ativo',true); pxClientes=cs||[];
-    const ja=[];
-    for(const l of lotes(notas.map(n=>n.nota_id))){ const {data,error}=await supa.from('programacao').select('nota_id,nf,data_programacao').in('nota_id',l); if(error) throw error; ja.push(...data); }
-    const tem=new Set(ja.map(x=>x.nota_id));
-    const novas=notas.filter(n=>!tem.has(n.nota_id)).map(n=>({data_programacao:dia,placa:'',nf:n.nf,nota_id:n.nota_id,cliente:n.nome,unidade:[n.cidade,n.uf].filter(Boolean).join('/'),destino:destinoDaNota(n),peso_nf:n.peso,manual:true}));
-    if(novas.length){ const {error}=await supa.from('programacao').insert(novas); if(error) throw error; }
-    const m=[novas.length?plural(novas.length,'nota importada','notas importadas')+' para '+dataBR(dia):'Nenhuma nota nova'];
-    if(ja.length) m.push(ja.length===1?'a nota '+ja[0].nf+' já estava em '+dataBR(ja[0].data_programacao):ja.length+' já tinham sido importadas');
-    if(ignorados) m.push(plural(ignorados,'arquivo ignorado','arquivos ignorados')+' por não ser nota');
-    avisar(m.join('; ')+'.');
-    if(editandoPx()) document.activeElement.blur();
-    await carregarPx();
-    const p=$('pxLista').querySelector('input.placa.vazio-c'); if(p) p.focus();
+    avisar(await gravarNotas(notas,dia,ignorados));
   }catch(e){ avisar(/nota_id/.test(e.message||'')&&/column/.test(e.message)?'Falta rodar o arquivo romaneio_notas_xml.sql no Supabase.':'Erro ao importar: '+(e.message||e)); }
-  finally{ b.disabled=false; b.textContent='Importar notas (XML)'; $('xmlArq').value=''; }
+  finally{ b.disabled=false; b.textContent='Importar XML'; $('xmlArq').value=''; }
+}
+/* ---------- BUSCAR NOTA PELO NÚMERO (nsdocs) ----------
+   Quem fala com o nsdocs é a função "nsdocs" do Supabase, onde a chave fica guardada. */
+async function nsdocs(corpo){
+  const {data,error}=await supa.functions.invoke('nsdocs',{body:corpo});
+  if(!error) return data;
+  const resp=error.context; let msg='';
+  if(resp && resp.json){ const j=await resp.json().catch(()=>null); msg=j&&j.erro; if(!msg && resp.status===404) msg='Falta criar a função nsdocs no Supabase.'; if(!msg && resp.status===401) msg='O Supabase recusou o acesso. Desligue a opção Verify JWT na função nsdocs.'; }
+  throw new Error(msg||'Não foi possível falar com o nsdocs. Verifique a internet e se a função nsdocs foi criada no Supabase.');
+}
+async function trazerNotas(docs,dia){
+  const lidas=await Promise.all(docs.map(d=>nsdocs({acao:'xml',id:d.id}).then(x=>{ const n=lerNota(x.xml||''); if(n && !n.placa) n.placa=normPlaca(d.placa); return n; })));
+  const notas=lidas.filter(Boolean);
+  return notas.length?gravarNotas(notas,dia,lidas.length-notas.length):'O XML dessa nota não pôde ser lido.';
+}
+function nsOcupado(sim){ $('nsBtn').disabled=sim; $('nsBtn').textContent=sim?'Buscando':'Buscar nota'; }
+$('nsForm').addEventListener('submit',async e=>{
+  e.preventDefault(); if($('nsBtn').disabled) return;
+  const dia=$('pxData').value; if(!dia){ avisar('Escolha o dia da programação.',true); return; }
+  const nums=[...new Set(($('nsNum').value.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1').match(/\d+/g)||[]).map(n=>String(Number(n))))];
+  if(!nums.length){ avisar('Digite o número da nota.',true); $('nsNum').focus(); return; }
+  if(nums.length>20){ avisar('Busque até 20 notas de cada vez.',true); return; }
+  nsOcupado(true); fecharEscolha();
+  try{
+    const {documentos}=await nsdocs({acao:'buscar',numeros:nums});
+    const nfe=documentos.filter(d=>/^(nf-?e|55)$/i.test(String(d.modelo).trim())), usar=[], duvida=[], recado=[];
+    nums.forEach(n=>{
+      const todas=nfe.filter(d=>d.numero===n), valem=todas.filter(d=>!/cancel|deneg|inutil/i.test(d.situacao)), nossas=valem.filter(d=>d.propria);
+      if(nossas.length===1) usar.push(nossas[0]);
+      else if(valem.length) duvida.push(...(nossas.length?nossas:valem));
+      else recado.push(todas.length?'a nota '+n+' está cancelada':'a nota '+n+' não está no nsdocs');
+    });
+    let msg=usar.length?await trazerNotas(usar,dia):'';
+    if(recado.length) msg=(msg?msg+' ':'')+juntaE(recado).replace(/^a/,'A')+'.';
+    if(duvida.length) escolherNota(duvida,dia);
+    if(msg) avisar(msg,!usar.length);
+    if(!recado.length) $('nsNum').value='';
+  }catch(err){ avisar(err.message||String(err),true); }
+  finally{ nsOcupado(false); }
+});
+// mais de uma nota com o mesmo número, ou nota emitida por outra empresa: a pessoa escolhe
+function escolherNota(docs,dia){
+  const cx=$('pxEscolha');
+  cx.innerHTML='<b>'+(docs.length>1?'Qual destas notas?':'Esta nota é de outra empresa. Confira antes de usar.')+'</b>'+docs.map((d,i)=>'<div class="ns-l"><span>Nota <b>'+esc(d.numero)+'</b>, '+esc(d.emitente)+' para '+esc(d.destinatario)+'<small>'+esc([d.municipio&&d.municipio+(d.uf?'/'+d.uf:''),d.data&&'emitida em '+(/^\d{4}-/.test(d.data)?dataBR(d.data):d.data)].filter(Boolean).join(', '))+'</small></span><button class="btn btn-primary" data-ns="'+i+'">Usar esta</button></div>').join('')+
+    '<div class="ns-l"><button class="btn btn-ghost" id="nsFechar">Fechar</button></div>';
+  cx.style.display='';
+  $('nsFechar').addEventListener('click',fecharEscolha);
+  cx.querySelectorAll('[data-ns]').forEach(b=>b.addEventListener('click',async()=>{
+    const d=docs[+b.dataset.ns]; cx.querySelectorAll('button').forEach(x=>x.disabled=true); b.textContent='Buscando';
+    try{ avisar(await trazerNotas([d],dia)); const resto=docs.filter(x=>x.numero!==d.numero); if(resto.length) escolherNota(resto,dia); else fecharEscolha(); }
+    catch(err){ avisar(err.message||String(err),true); cx.querySelectorAll('button').forEach(x=>x.disabled=false); b.textContent='Usar esta'; }
+  }));
 }
 $('btnXml').addEventListener('click',()=>$('xmlArq').click());
 $('xmlArq').addEventListener('change',e=>{ if(e.target.files.length) importarXml(e.target.files); });
