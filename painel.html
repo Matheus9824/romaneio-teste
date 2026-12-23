@@ -670,7 +670,7 @@ document.querySelectorAll('.aba').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.aba').forEach(x=>x.classList.toggle('on',x===b));
   $('vProg').style.display=b.dataset.v==='prog'?'':'none'; $('vViagens').style.display=b.dataset.v==='prog'?'none':'';
   window.scrollTo(0,0);
-  if(b.dataset.v==='prog'){ carregarPx(); carregarListas(); } else carregarQd();
+  if(b.dataset.v==='prog'){ carregarPx(); carregarListas(); acordarNs(); } else carregarQd();
 }));
 async function carregarPx(){
   if($('vProg').style.display==='none') return;
@@ -1029,10 +1029,14 @@ async function nsdocs(corpo){
   throw new Error(msg||'Não foi possível falar com o nsdocs. Verifique a internet e se a função nsdocs foi criada no Supabase.');
 }
 async function trazerNotas(docs,dia){
-  const lidas=await Promise.all(docs.map(d=>nsdocs({acao:'xml',id:d.id}).then(x=>{ const n=lerNota(x.xml||''); if(n && !n.placa) n.placa=normPlaca(d.placa); return n; })));
+  const lidas=await Promise.all(docs.map(d=>(d.xml?Promise.resolve(d):nsdocs({acao:'xml',id:d.id})).then(x=>{ const n=lerNota(x.xml||''); if(n && !n.placa) n.placa=normPlaca(d.placa); return n; })));
   const notas=lidas.filter(Boolean);
   return notas.length?gravarNotas(notas,dia,lidas.length-notas.length):'O XML dessa nota não pôde ser lido.';
 }
+// ao abrir a tela, já deixa a função acordada e com a lista de empresas pronta: a primeira busca sai mais rápida
+let nsAcordou=0;
+function acordarNs(){ if(!supa || Date.now()-nsAcordou<300000) return; nsAcordou=Date.now(); nsdocs({acao:'empresas'}).catch(()=>{}); }
+$('nsNum').addEventListener('focus',acordarNs);
 function nsOcupado(sim){ $('nsBtn').disabled=sim; $('nsBtn').textContent=sim?'Buscando':'Buscar nota'; }
 $('nsForm').addEventListener('submit',async e=>{
   e.preventDefault(); if($('nsBtn').disabled) return;
