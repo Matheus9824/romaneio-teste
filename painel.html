@@ -147,8 +147,8 @@
   .status-btn.sel-c{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
   .status-btn.sel-p{border-color:var(--danger);color:var(--danger);background:var(--dangerbg)}
 
-  .selo.entregue{color:var(--ok);background:var(--okbg)}
-  .selo.falta{color:var(--warn);background:var(--warnbg)}
+  .selo.entregue{color:#fff;background:#35601f}
+  .selo.falta{color:var(--ok);background:var(--okbg)}
   .selo.fora{color:#2f4a63;background:#e6edf4}
   .dia{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
   .dia{flex-wrap:wrap} .ns{display:flex;align-items:flex-end;gap:8px} .dia .ns .f{width:128px}
@@ -1055,7 +1055,7 @@ function destinoDaPlanilha(cliente,unidade){
 }
 // o que a linha da planilha passa para a nota (origem só se estiver no cadastro)
 const doPl=(pl,c)=>c==='origem'&&cad.origem?acharCad('origem',pl.origem):pl[c];
-const PX={completar:'Completar',salvar:'Não salva',falta:'Falta',fora:'Fora da programação',entregue:'Realizada'};
+const PX={completar:'Completar',salvar:'Não salva',falta:'Programada',fora:'Fora da programação',entregue:'Realizada'};
 const faltaDado=r=>!r.placa||!r.motorista||!r.origem;
 // só é programada a que foi salva com placa, motorista e origem; buscar a nota não programa
 const salvaPx=r=>!faltaDado(gravado.get(r.id)||r);
