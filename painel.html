@@ -153,6 +153,8 @@
   .dia{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
   .dia .btn{min-height:42px}
   .solte{outline:3px dashed var(--accent);outline-offset:8px;border-radius:12px}
+  #pxEscolha{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 20px}
+  .px-info{margin:0 0 12px;color:var(--muted);font-size:14px} .px-info b{color:var(--ink)}
   .origem-todas{display:flex;align-items:flex-end;gap:12px;background:var(--soft);border-radius:10px;padding:14px 16px;margin-bottom:16px}
   .origem-todas .f{display:flex;flex-direction:column;gap:6px;flex:1;max-width:460px}
   .selo.completar{color:var(--danger);background:var(--dangerbg)}
@@ -302,14 +304,18 @@
     </div>
     <div id="vProg" style="display:none">
       <div class="dia"><div class="f"><label for="pxData">Dia da programação</label><input type="date" id="pxData"></div>
+        <button class="btn btn-primary" id="btnPlan">Importar planilha</button>
         <button class="btn btn-primary" id="btnXml">Importar notas (XML)</button>
+        <input type="file" id="planArq" accept=".xlsx,.xls,.csv" style="display:none">
         <input type="file" id="xmlArq" accept=".xml,text/xml,application/xml" multiple style="display:none">
       </div>
+      <div class="prog-escolha" id="pxEscolha" style="display:none"></div>
       <div class="kpis" id="pxKpis"></div>
       <div class="origem-todas" id="pxOrigem" style="display:none">
         <div class="f"><label for="pxOrigemTxt" id="pxOrigemLbl">Origem</label><input id="pxOrigemTxt" list="dlOrigens" placeholder="Fornecedor ou fazenda"></div>
         <button class="btn btn-ghost" id="pxOrigemOk">Aplicar</button>
       </div>
+      <p class="px-info" id="pxInfo"></p>
       <div id="pxLista"></div>
     </div>
     <div id="vViagens">
@@ -411,7 +417,7 @@
           <div class="m3"><label for="manDestino">Destino</label><input id="manDestino" list="dlDestinos"></div>
           <div class="fim"><button class="btn btn-primary" id="manSalvar">Programar viagem</button><button type="button" class="btn btn-ghost" id="manCancelar" style="display:none">Cancelar</button></div>
         </div>
-        <datalist id="dlPlacas"></datalist><datalist id="dlMotoristas"></datalist><datalist id="dlOrigens"></datalist><datalist id="dlDestinos"></datalist>
+        <datalist id="dlPlacasPx"></datalist><datalist id="dlPlacas"></datalist><datalist id="dlMotoristas"></datalist><datalist id="dlOrigens"></datalist><datalist id="dlDestinos"></datalist>
       </form>
       <div class="cad-form" id="planForm">
         <div class="row">
@@ -641,7 +647,7 @@ function ligarAoVivo(){
 /* ---------- PROGRAMADO x REALIZADO ---------- */
 let pxT=null, pxRegs=[], pxDados=[], pxErro='';
 $('pxData').value=hojeLocal();
-$('pxData').addEventListener('change',()=>{ pxRegs=[]; pxDados=[]; carregarPx(); });
+$('pxData').addEventListener('change',()=>{ pxRegs=[]; pxDados=[]; fecharEscolha(); carregarPx(); });
 document.querySelectorAll('.aba').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.aba').forEach(x=>x.classList.toggle('on',x===b));
   $('vProg').style.display=b.dataset.v==='prog'?'':'none'; $('vViagens').style.display=b.dataset.v==='prog'?'none':'';
@@ -675,7 +681,7 @@ function cruzar(regs, dia){
     const v=antigasPrimeiro.find(v=>cargaDaNota(r,v) && (placa ? normPlaca(v.placa)===placa : diaViagem(v)===dia));
     if(v) ligar(r,v);
   });
-  regs.forEach(r=>{ if(par.has(r.id)) return; const v=antigasPrimeiro.find(v=>v.programacao_id===r.id && !usadas.has(v.id)); if(v) ligar(r,v); });
+  regs.forEach(r=>{ if(par.has(r.id)) return; const v=antigasPrimeiro.find(v=>v.programacao_id && (v.programacao_id===r.id || (pxRegs.find(x=>x.id===v.programacao_id)||{}).juntada_em===r.id) && !usadas.has(v.id)); if(v) ligar(r,v); });
   const pares=[];
   regs.filter(r=>!par.has(r.id) && normPlaca(r.placa)).forEach(r=>antigasPrimeiro.forEach(v=>{
     if(!usadas.has(v.id) && diaViagem(v)===dia && normPlaca(v.placa)===normPlaca(r.placa))
@@ -685,9 +691,47 @@ function cruzar(regs, dia){
   return regs.map(r=>({r,v:par.get(r.id)||null}))
     .concat(antigasPrimeiro.filter(v=>!usadas.has(v.id) && diaViagem(v)===dia).map(v=>({r:null,v})));
 }
+/* ---------- PLANILHA + NOTA ----------
+   A nota (XML) traz número, destino e peso; a planilha traz placa, motorista e origem.
+   Ao colocar a placa na linha da nota, ela se une à linha da planilha dessa placa no mesmo dia. */
+const cidadeProg=r=>normTxt(r.unidade).replace(/[\/\-(,]\s*[A-Z]{2}\)?\s*$/,'').replace(/[^A-Z0-9]/g,'');
+const mesmaCidade=(a,b)=>{ const x=cidadeProg(a),y=cidadeProg(b); return !!x&&!!y&&(x===y||(x.length>4&&y.length>4&&(x.includes(y)||y.includes(x)))); };
+const parecidas=(nota,pl)=>emComum(nota.cliente||nota.destino,pl.cliente||pl.destino)+(mesmaCidade(nota,pl)?10:0);
+const daPlanilhaLivre=x=>!x.nota_id && !x.manual && !x.nf && !x.juntada_em;
+const linhaUnida=r=>pxRegs.find(x=>x.juntada_em===r.id);
+function melhorDaPlanilha(nota, placa, regs){
+  return regs.filter(x=>daPlanilhaLivre(x) && normPlaca(x.placa)===normPlaca(placa)).sort((a,b)=>parecidas(nota,b)-parecidas(nota,a))[0]||null;
+}
+// planilha chegou depois das notas: une as que já têm placa, quando a cidade confere
+async function juntarPlanilha(dia){
+  const {data,error}=await supa.from('programacao').select('*').eq('data_programacao',dia);
+  if(error || !data.length || !('juntada_em' in data[0])) return 0;
+  let n=0;
+  for(const nota of data.filter(x=>x.nota_id && x.placa && !data.some(y=>y.juntada_em===x.id))){
+    const pl=melhorDaPlanilha(nota,nota.placa,data);
+    if(!pl || !mesmaCidade(nota,pl)) continue;
+    const a=await supa.from('programacao').update({juntada_em:nota.id}).eq('id',pl.id); if(a.error) throw a.error;
+    pl.juntada_em=nota.id; n++;
+    const muda={}; if(!nota.motorista && pl.motorista) muda.motorista=pl.motorista; if(!nota.origem && pl.origem) muda.origem=pl.origem;
+    if(Object.keys(muda).length){ const b=await supa.from('programacao').update(muda).eq('id',nota.id); if(b.error) throw b.error; }
+  }
+  return n;
+}
+// sugestões de placa para a nota: primeiro as da planilha que vão para o mesmo lugar
+function sugerirPlacas(r){
+  const ls=pxRegs.filter(daPlanilhaLivre).sort((a,b)=>parecidas(r,b)-parecidas(r,a));
+  if(!r.nota_id || !ls.length) return false;
+  $('dlPlacasPx').innerHTML=ls.map(x=>'<option value="'+esc(x.placa).replace(/"/g,'&quot;')+'">'+esc([x.motorista,x.destino].filter(Boolean).join(', '))+'</option>').join('');
+  return true;
+}
 const PX={completar:'Completar',falta:'Falta',fora:'Fora da programação',entregue:'Realizada'};
 const faltaDado=r=>!r.placa||!r.motorista||!r.origem;
 const sitPx=x=>!x.v?(faltaDado(x.r)?'completar':'falta'):(!x.r?'fora':'entregue');
+// a placa foi unida a uma linha da planilha que vai para outra cidade: avisa para conferir
+function avisoPlanilha(r){
+  const pl=linhaUnida(r);
+  return pl && !mesmaCidade(r,pl) ? '<small class="rep">Na planilha esta placa vai para '+esc(pl.destino||pl.cliente||'outro destino')+'. Confira.</small>' : '';
+}
 let pxPendente=false;
 const editandoPx=()=>{ const a=document.activeElement; return a && a.tagName==='INPUT' && $('pxLista').contains(a); };
 function renderPx(){
@@ -696,9 +740,9 @@ function renderPx(){
   pxPendente=false;
   if(pxErro){ $('pxKpis').innerHTML=''; $('pxLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(pxErro)+'</div>'; return; }
   const ordem={completar:0,falta:1,fora:2,entregue:3};
-  pxDados=cruzar(pxRegs,$('pxData').value).sort((a,b)=>ordem[sitPx(a)]-ordem[sitPx(b)] || (a.r&&b.r ? Number(numNota(a.r.nf))-Number(numNota(b.r.nf)) : 0));
+  pxDados=cruzar(pxRegs.filter(r=>!r.juntada_em),$('pxData').value).sort((a,b)=>ordem[sitPx(a)]-ordem[sitPx(b)] || (a.r&&b.r ? Number(numNota(a.r.nf))-Number(numNota(b.r.nf)) : 0));
   resumoPx();
-  if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nada programado neste dia. Importe as notas em XML, ou a planilha em Programação.</div>'; return; }
+  if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nada programado neste dia. Importe a planilha, as notas em XML ou as duas.</div>'; return; }
   const inp=(i,k,cls,r,l,rot)=>'<input class="'+cls+(r[k]?'':' vazio-c')+'" data-l="'+i+'" data-k="'+k+'" list="'+l+'" aria-label="'+rot+'" placeholder="'+rot+'" value="'+esc(r[k]||'').replace(/"/g,'&quot;')+'">';
   $('pxLista').innerHTML='<div class="tab px"><table><thead><tr><th>Situação</th><th>Nota</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th class="n">Peso entregue</th><th>Romaneio</th><th></th></tr></thead><tbody>'+
     pxDados.map((x,i)=>{
@@ -706,9 +750,9 @@ function renderPx(){
       const outro=r&&v&&dest&&(c?c.destino:v.destino)&&!emComum(dest,c?c.destino:v.destino);
       const trocou=r&&v&&r.motorista&&v.motorista&&!emComum(r.motorista,v.motorista);
       const selo='<td data-l="Situação"><span class="selo '+k+'">'+PX[k]+'</span></td><td data-l="Nota"><b>'+esc((r?r.nf:v.nf)||'-')+'</b></td>';
-      if(!v) return '<tr>'+selo+
+      if(!v) return '<tr data-r="'+r.id+'">'+selo+
         '<td data-l="Placa">'+inp(i,'placa','placa',r,'dlPlacas','Placa')+'</td><td data-l="Motorista">'+inp(i,'motorista','mot',r,'dlMotoristas','Motorista')+'</td>'+
-        '<td class="rota-cell">'+inp(i,'origem','ori',r,'dlOrigens','Origem')+'<span class="dest">'+esc(dest||'destino não informado')+'</span></td>'+
+        '<td class="rota-cell">'+inp(i,'origem','ori',r,'dlOrigens','Origem')+'<span class="dest">'+esc(dest||'destino não informado')+'</span>'+avisoPlanilha(r)+'</td>'+
         '<td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td><td data-l="Peso entregue" class="n">-</td><td data-l="Romaneio">-</td>'+
         '<td class="acoes"><button class="cad-mini del" data-ex="'+i+'">Excluir</button></td></tr>';
       return '<tr data-i="'+i+'" tabindex="0">'+selo+
@@ -726,6 +770,7 @@ function renderPx(){
   $('pxLista').querySelectorAll('input[data-k]').forEach(x=>{
     const r=pxDados[+x.dataset.l].r;
     x.addEventListener('change',()=>salvarCelula(r,x));
+    if(x.dataset.k==='placa') x.addEventListener('focus',()=>x.setAttribute('list',sugerirPlacas(r)?'dlPlacasPx':'dlPlacas'));
     x.addEventListener('keydown',e=>{ // Enter desce para a mesma coluna da linha seguinte
       if(e.key!=='Enter') return; e.preventDefault();
       const todos=[...$('pxLista').querySelectorAll('input[data-k="'+x.dataset.k+'"]')], prox=todos[todos.indexOf(x)+1];
@@ -736,31 +781,56 @@ function renderPx(){
 }
 // números do topo e a barra de origem, sem mexer na tabela
 function resumoPx(){
-  const n=k=>pxDados.filter(x=>sitPx(x)===k).length, falta=n('falta')+n('completar');
-  $('pxKpis').innerHTML=kpi('Programadas',pxRegs.length,'')+kpi('Realizadas',n('entregue'),'')+kpi('Faltam',falta,falta?'warn':'')+kpi('Fora da programação',n('fora'),'');
-  const sem=pxDados.filter(x=>x.r && !x.v && !x.r.origem).length;
+  const vis=pxDados.filter(x=>!x.oculta), n=k=>vis.filter(x=>sitPx(x)===k).length;
+  const semPlaca=vis.filter(x=>x.r && !x.v && x.r.nota_id && !x.r.placa).length, semNota=vis.filter(x=>x.r && !x.v && daPlanilhaLivre(x.r)).length;
+  // nota ainda sem placa e linha da planilha sem nota são a mesma viagem: não conta duas vezes
+  const dobro=Math.min(semPlaca,semNota), falta=n('falta')+n('completar')-dobro;
+  $('pxKpis').innerHTML=kpi('Programadas',vis.filter(x=>x.r).length-dobro,'')+kpi('Realizadas',n('entregue'),'')+kpi('Faltam',falta,falta?'warn':'')+kpi('Fora da programação',n('fora'),'');
+  $('pxInfo').innerHTML=semPlaca&&semNota?'<b>'+plural(semPlaca,'nota sem placa','notas sem placa')+'</b> e <b>'+plural(semNota,'viagem da planilha sem nota','viagens da planilha sem nota')+'</b>. Coloque a placa na nota para puxar motorista e origem da planilha.':'';
+  const sem=semNota?0:vis.filter(x=>x.r && !x.v && !x.r.origem).length; // com planilha, a origem vem dela
   $('pxOrigem').style.display=sem>1?'':'none'; $('pxOrigemLbl').textContent='Mesma origem para as '+sem+' linhas sem origem';
 }
 $('pxLista').addEventListener('focusin',e=>{ if(e.target.tagName==='INPUT') e.target.select(); }); // entrou no campo: digitar troca o texto
 $('pxLista').addEventListener('focusout',()=>setTimeout(()=>{ if(pxPendente && !editandoPx()) renderPx(); },150));
 
-// grava só o campo alterado, na hora
+// grava só o que mudou, na hora
 async function salvarCelula(r,x){
   const k=x.dataset.k, tr=x.closest('tr'), novo=x.value.trim().toUpperCase(), muda={[k]:novo||(k==='placa'?'':null)};
+  if(k==='placa' && normPlaca(novo)===normPlaca(r.placa)){ x.value=r.placa||''; return; }
   x.value=novo;
-  if(k==='placa' && novo && !r.motorista){ // placa com um motorista só no cadastro: já preenche
-    const ms=manMot.filter(m=>normPlaca(m.placa)===normPlaca(novo)), im=tr.querySelector('[data-k="motorista"]');
-    if(ms.length===1 && !im.value.trim()){ muda.motorista=ms[0].nome; im.value=ms[0].nome; if(document.activeElement===im) im.select(); }
+  const campo=c=>tr.querySelector('[data-k="'+c+'"]');
+  let sai=null, entra=null;
+  if(k==='placa' && r.nota_id){
+    // desfaz a união anterior: o que veio daquela linha sai junto
+    sai=linhaUnida(r);
+    if(sai) ['motorista','origem'].forEach(c=>{ if(r[c] && r[c]===sai[c]) muda[c]=null; });
+    entra=novo?melhorDaPlanilha(r,novo,pxRegs):null;
+    if(entra) ['motorista','origem'].forEach(c=>{ if(entra[c]) muda[c]=entra[c]; });
+  }
+  if(k==='placa' && novo && !muda.motorista && !(muda.motorista===undefined && r.motorista)){ // sem planilha: motorista único da placa no cadastro
+    const ms=manMot.filter(m=>normPlaca(m.placa)===normPlaca(novo)); if(ms.length===1) muda.motorista=ms[0].nome;
   }
   const antes={...r}; Object.assign(r,muda);
+  if(sai) sai.juntada_em=null; if(entra) entra.juntada_em=r.id;
   const pintar=()=>{
-    tr.querySelectorAll('input[data-k]').forEach(c=>c.classList.toggle('vazio-c',!r[c.dataset.k]));
+    ['placa','motorista','origem'].forEach(c=>{ const i=campo(c); if(i.value!==(r[c]||'')){ i.value=r[c]||''; if(document.activeElement===i) i.select(); } i.classList.toggle('vazio-c',!r[c]); });
     const st=faltaDado(r)?'completar':'falta', selo=tr.querySelector('.selo'); selo.className='selo '+st; selo.textContent=PX[st];
+    tr.querySelectorAll('.rota-cell .rep').forEach(e=>e.remove()); campo('origem').closest('td').insertAdjacentHTML('beforeend',avisoPlanilha(r));
+    // a linha da planilha some (ou volta) sem redesenhar a tabela, para não perder o cursor
+    pxDados.forEach(d=>{ if(!d.r) return; d.oculta=!!d.r.juntada_em; const l=$('pxLista').querySelector('tr[data-r="'+d.r.id+'"]'); if(l) l.style.display=d.oculta?'none':''; });
     resumoPx();
   };
   pintar(); pxPendente=true;
-  const {data,error}=await supa.from('programacao').update(muda).eq('id',r.id).select('id');
-  if(error||!data.length){ Object.assign(r,antes); x.value=antes[k]||''; if('motorista' in muda && k!=='motorista') tr.querySelector('[data-k="motorista"]').value=antes.motorista||''; pintar(); avisar('Não foi salvo: '+(error?error.message:'esta linha não existe mais')); }
+  try{
+    if(sai){ const {error}=await supa.from('programacao').update({juntada_em:null}).eq('id',sai.id); if(error) throw error; }
+    if(entra){ const {error}=await supa.from('programacao').update({juntada_em:r.id}).eq('id',entra.id); if(error) throw error; }
+    const {data,error}=await supa.from('programacao').update(muda).eq('id',r.id).select('id');
+    if(error) throw error;
+    if(!data.length) throw new Error('esta linha não existe mais');
+  }catch(e){
+    Object.assign(r,antes); if(sai) sai.juntada_em=r.id; if(entra) entra.juntada_em=null;
+    pintar(); avisar(erroProg(e));
+  }
 }
 $('pxOrigemOk').addEventListener('click',async()=>{
   const o=$('pxOrigemTxt').value.trim().toUpperCase(); if(!o){ avisar('Preencha a origem.'); $('pxOrigemTxt').focus(); return; }
@@ -826,7 +896,9 @@ $('xmlArq').addEventListener('change',e=>{ if(e.target.files.length) importarXml
 ['dragover','dragleave','drop'].forEach(ev=>$('vProg').addEventListener(ev,e=>{
   if(![...(e.dataTransfer?e.dataTransfer.types:[])].includes('Files')) return;
   e.preventDefault(); $('vProg').classList.toggle('solte',ev==='dragover');
-  if(ev==='drop') importarXml(e.dataTransfer.files);
+  if(ev!=='drop') return;
+  const fs=[...e.dataTransfer.files], pl=fs.find(f=>/\.(xlsx?|csv)$/i.test(f.name)), xs=fs.filter(f=>/\.xml$/i.test(f.name));
+  (async()=>{ if(pl){ caixaEscolha='pxEscolha'; await importarPlanilha(pl,$('pxData').value); } if(xs.length) await importarXml(xs); if(!pl&&!xs.length) avisar('Arraste a planilha (.xlsx) ou as notas (.xml).'); })();
 }));
 
 /* ---------- KPIs (sempre de acordo com o filtro aplicado) ---------- */
@@ -1329,7 +1401,7 @@ function excluirProg(r,b){
     pgRegs=pgRegs.filter(x=>x.id!==r.id); renderProgLista(); carregarPx(); avisar('Programação excluída.');
   });
 }
-function erroProg(e){ const m=e.message||String(e); return /'(nf|manual)' column/.test(m)?'Falta rodar o arquivo romaneio_programacao_manual.sql no Supabase.':'Não foi salvo: '+m; }
+function erroProg(e){ const m=e.message||String(e); return /'?(nf|manual)'? column/.test(m)?'Falta rodar o arquivo romaneio_programacao_manual.sql no Supabase.':/juntada_em/.test(m)?'Falta rodar o arquivo romaneio_planilha_e_nota.sql no Supabase.':'Não foi salvo: '+m; }
 // garante que o dia gravado apareça na lista
 function mostrarDia(data){
   $('pgBusca').value='';
@@ -1338,7 +1410,8 @@ function mostrarDia(data){
   carregarProgLista();
 }
 
-function fecharEscolha(){ $('progEscolha').style.display='none'; $('progEscolha').innerHTML=''; }
+let caixaEscolha='progEscolha'; // onde aparece a pergunta acrescentar/substituir
+function fecharEscolha(){ ['progEscolha','pxEscolha'].forEach(id=>{ $(id).style.display='none'; $(id).innerHTML=''; }); }
 // abre mostrando os últimos 7 dias e o que já estiver programado para a frente
 (()=>{ const d=new Date(); d.setDate(d.getDate()-7); $('pgDe').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
 ['pgDe','pgAte'].forEach(id=>$(id).addEventListener('change',carregarProgLista));
@@ -1356,16 +1429,26 @@ function col(row, nomes){
   return '';
 }
 
-$('progImportar').addEventListener('click',async ()=>{
-  const data=$('progData').value;
+// acha a aba e a linha do cabeçalho, mesmo com título ou linhas em branco em cima
+function lerPlanilha(wb){
+  for(const nome of wb.SheetNames){
+    const tudo=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,defval:'',blankrows:true});
+    const i=tudo.findIndex(l=>{ const t=l.map(normTxt); return t.some(c=>c.includes('PLACA')||c.trim()==='CAVALO') && t.some(c=>c.includes('MOTORISTA')||c.includes('CLIENTE')); });
+    if(i>=0) return XLSX.utils.sheet_to_json(wb.Sheets[nome],{defval:'',range:i+((XLSX.utils.decode_range(wb.Sheets[nome]['!ref']||'A1')).s.r)});
+  }
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+}
+$('progImportar').addEventListener('click',()=>{ caixaEscolha='progEscolha'; importarPlanilha($('progArquivo').files[0],$('progData').value); });
+$('btnPlan').addEventListener('click',()=>$('planArq').click());
+$('planArq').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; caixaEscolha='pxEscolha'; await importarPlanilha(f,$('pxData').value); $('planArq').value=''; });
+async function importarPlanilha(f,data){
   if(!data){ avisar('Escolha a data da programação.'); return; }
-  const f=$('progArquivo').files[0];
   if(!f){ avisar('Selecione a planilha (.xlsx).'); return; }
+  fecharEscolha();
   try{
     const buf=await f.arrayBuffer();
     const wb=XLSX.read(buf,{type:'array'});
-    const ws=wb.Sheets[wb.SheetNames[0]];
-    const linhas=XLSX.utils.sheet_to_json(ws,{defval:''});
+    const linhas=lerPlanilha(wb);
     if(!linhas.length){ avisar('A planilha está vazia.'); return; }
     const regs=linhas.map(r=>{
       const cliente=col(r,['Cliente']);
@@ -1394,15 +1477,15 @@ $('progImportar').addEventListener('click',async ()=>{
     const daPlanilha=antigas.filter(a=>!a.manual), manuais=antigas.length-daPlanilha.length;
     if(!daPlanilha.length){ await gravarProg(regs,data,[]); return; }
     // já existe programação nesse dia: pergunta antes
-    $('progEscolha').innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(daPlanilha.length,'viagem','viagens')+'.</b>'+
+    $(caixaEscolha).innerHTML='<b>Já existe programação para '+dataBR(data)+', com '+plural(daPlanilha.length,'viagem','viagens')+'.</b>'+
       '<p>Acrescentar mantém as que já estão e inclui só as linhas novas. Substituir troca todas pelas da planilha.'+(manuais?' As notas em XML e as programadas manualmente continuam.':'')+'</p>'+
       '<div><button class="btn btn-primary" id="peMais">Acrescentar</button><button class="btn btn-ghost" id="peTroca">Substituir</button><button class="btn btn-ghost" id="peNao">Cancelar</button></div>';
-    $('progEscolha').style.display='';
+    $(caixaEscolha).style.display='';
     $('peNao').addEventListener('click',fecharEscolha);
     $('peTroca').addEventListener('click',()=>gravarProg(regs,data,daPlanilha));
     $('peMais').addEventListener('click',()=>gravarProg(soNovas(regs,daPlanilha),data,[]));
   }catch(e){ avisar('Erro ao importar: '+(e.message||e)); }
-});
+}
 
 // tira da planilha as linhas idênticas às já gravadas (conta repetições: 2 viagens iguais no dia são 2 viagens)
 function soNovas(regs,antigas){
@@ -1412,7 +1495,7 @@ function soNovas(regs,antigas){
 }
 async function gravarProg(regs,data,apagar){
   if(!regs.length){ fecharEscolha(); avisar('Nada a acrescentar: todas as linhas da planilha já estão gravadas.'); return; }
-  $('progEscolha').querySelectorAll('button').forEach(b=>b.disabled=true); $('progImportar').disabled=true;
+  $(caixaEscolha).querySelectorAll('button').forEach(b=>b.disabled=true); $('progImportar').disabled=true;
   try{
     // grava a nova primeiro: se falhar, a anterior continua valendo
     const {error}=await supa.from('programacao').insert(regs);
@@ -1421,9 +1504,10 @@ async function gravarProg(regs,data,apagar){
       const {error:e2}=await supa.from('programacao').delete().in('id',l);
       if(e2) throw e2;
     }
-    avisar(plural(regs.length,'viagem programada','viagens programadas')+' para '+dataBR(data)+'.');
+    const juntas=await juntarPlanilha(data);
+    avisar(plural(regs.length,'viagem programada','viagens programadas')+' para '+dataBR(data)+(juntas?', '+plural(juntas,'já unida à nota','já unidas às notas'):'')+'.');
     $('progArquivo').value='';
-    mostrarDia(data); carregarPx();
+    mostrarDia(data); if(editandoPx()) document.activeElement.blur(); await carregarPx();
   }catch(e){ avisar(erroProg(e)); }
   finally{ fecharEscolha(); $('progImportar').disabled=false; }
 }
@@ -1444,7 +1528,7 @@ async function carregarProgLista(){
       if(vez!==pgVez) return; // o filtro mudou enquanto carregava
       regs=regs.concat(data); if(data.length<1000) break;
     }
-    pgRegs=regs; renderProgLista();
+    pgRegs=regs.filter(x=>!x.juntada_em); renderProgLista(); // as unidas a uma nota aparecem na linha da nota
   }catch(e){ if(vez===pgVez) $('progLista').innerHTML='<div class="vazio">Erro: '+esc(e.message||e)+'</div>'; }
 }
 function renderProgLista(){
