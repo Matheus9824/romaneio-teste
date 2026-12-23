@@ -196,6 +196,20 @@
   .selo-rodo{display:block;width:max-content;background:#35601f;color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:6px;margin-bottom:7px;white-space:nowrap}
   .dest[data-nt]::before{content:attr(data-nt)!important}
   .nts{display:grid;gap:5px;width:max-content} .nts b,.nts span{display:block;line-height:1.35} .nts small{display:block;color:var(--muted);font-size:13px;border-top:1px solid #cfdcc0;padding-top:4px} td.n .nts{margin-left:auto;text-align:right}
+  /* arrastar uma nota até a outra monta o rodotrem */
+  .peg{display:inline-flex!important;align-items:center;gap:8px;width:max-content;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px 6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:border-color .15s,box-shadow .15s,opacity .15s}
+  .peg::before{content:"";width:7px;height:13px;flex:none;background:radial-gradient(circle,#8b9681 1.1px,transparent 1.5px) 0 0/4px 4.4px}
+  .px tr:hover .peg{border-color:#a9bd96} .px .peg:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(24,32,15,.12)}
+  .junta td.n .nts span{padding:7px 0} .px tr[data-solta]{cursor:grab}
+  .px tr[data-r] td{transition:background-color .16s,opacity .16s}
+  body.arrastando,body.arrastando *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+  body.arrastando .px tr.saindo td{opacity:.35} body.arrastando .peg.saindo{opacity:.3;border-style:dashed}
+  body.arrastando .px tr.sobre td{background:#dcebca} body.arrastando .px tr.sobre td:first-child{box-shadow:inset 4px 0 0 #35601f}
+  body.arrastando .px tr.naopode td{background:var(--dangerbg)}
+  .voo{position:fixed;left:0;top:0;z-index:80;pointer-events:none;background:#fff;border:1px solid #c9d6ba;border-radius:12px;box-shadow:0 18px 40px rgba(24,32,15,.24);padding:12px 16px;min-width:210px;max-width:290px;will-change:transform}
+  .voo b{font-size:17px} .voo .p{float:right;color:var(--muted);margin-left:18px;line-height:1.6} .voo small{display:block;margin-top:4px;font-size:14px;color:var(--muted);font-weight:500}
+  .voo.ok{border-color:#35601f} .voo.ok small{color:#35601f} .voo.nao{border-color:var(--danger)} .voo.nao small{color:var(--danger)}
+  .px-dica{margin:0 0 10px;color:var(--muted);font-size:14px}
   .px tr.rodo td:first-child{box-shadow:inset 4px 0 0 #9fbf86} .px tr.rodo.mudou td:first-child{box-shadow:inset 4px 0 0 #35601f}
   input.fora-cad,input.fora-cad:focus{border-color:var(--danger);background:var(--dangerbg);box-shadow:none}
   .rep .cad-mini{padding:4px 6px;margin-left:2px}
@@ -774,7 +788,7 @@ function espelhar(r,k){
   });
 }
 let juntarAssim='';
-async function juntarNotas(rs){
+async function juntarNotas(rs,arrastou){
   const gs=gruposPx(); rs=[...new Map(rs.flatMap(r=>gs.has(r.id)?gs.get(r.id).membros:[r]).map(r=>[r.id,r])).values()].sort(porNota);
   if(!('viagem_grupo' in rs[0])){ avisar('Falta rodar o arquivo romaneio_rodotrem.sql no Supabase.',true); return; }
   if(rs.some(r=>!numNota(r.nf))){ avisar('Só dá para juntar linhas que têm nota.',true); return; }
@@ -783,19 +797,124 @@ async function juntarNotas(rs){
   if(placas.length>1){ avisar('Essas notas estão com placas diferentes ('+juntaE(placas)+'). Acerte a placa antes de juntar.',true); return; }
   if(mots.length>1){ avisar('Essas notas estão com motoristas diferentes. Acerte o motorista antes de juntar.',true); return; }
   const soma=rs.reduce((a,r)=>a+pesoT(r),0), chave=rs.map(r=>r.id).join();
-  if(soma>LIMITE_RODO && juntarAssim!==chave){ juntarAssim=chave; avisar('Juntas somam '+brPeso(soma)+' t, mais do que um rodotrem leva. Se for isso mesmo, clique em Juntar de novo.',true); return; }
+  if(soma>LIMITE_RODO && juntarAssim!==chave){ juntarAssim=chave; avisar('Juntas somam '+brPeso(soma)+' t, mais do que um rodotrem leva. Se for isso mesmo, '+(arrastou?'arraste':'clique em Juntar')+' de novo.',true); return; }
   juntarAssim='';
   const id=rs[0].id, {error}=await supa.from('programacao').update({viagem_grupo:id}).in('id',rs.map(r=>r.id));
   if(error){ avisar(erroProg(error),true); return; }
   rs.forEach(r=>r.viagem_grupo=id); pxMarcadas.clear();
   const base=rs.find(r=>r.placa); if(base) espelhar(base,'placa'); else espelhar(rs.find(r=>r.motorista||r.origem)||rs[0],'');
   if(document.activeElement) document.activeElement.blur();
-  renderPx(); avisar('Notas '+juntaE(rs.map(r=>r.nf))+' juntas em 1 viagem.'+(base?'':' Falta a placa, o motorista e a origem.'));
+  renderSuave(rs); avisar('Notas '+juntaE(rs.map(r=>r.nf))+' juntas em 1 viagem.'+(base?'':' Falta a placa, o motorista e a origem.'));
 }
 async function separarNotas(g){
   for(const r of g.membros){ const {error}=await supa.from('programacao').update({viagem_grupo:r.id}).eq('id',r.id); if(error){ avisar(erroProg(error),true); return; } r.viagem_grupo=r.id; }
-  renderPx(); avisar('Notas separadas: agora são '+g.membros.length+' viagens.');
+  renderSuave(g.membros); avisar('Notas separadas: agora são '+g.membros.length+' viagens.');
 }
+/* ---------- ARRASTAR NOTAS ----------
+   Mouse: segura e puxa. Toque: segura um instante e puxa. A linha solta anda inteira; no rodotrem anda só a nota.
+   Soltar em outra linha junta; puxar a nota do rodotrem para fora tira. Esc cancela. */
+const peg=r=>'<b class="peg" data-peg="'+r.id+'">'+esc(r.nf)+'</b>';
+const semAnimar=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// redesenha a tabela com as linhas deslizando para o lugar novo
+function renderSuave(mexeu){
+  if(editandoPx()) document.activeElement.blur();
+  const topo=new Map(); $('pxLista').querySelectorAll('tr[data-r]').forEach(tr=>{ const y=tr.getBoundingClientRect().top; (tr.dataset.rs||tr.dataset.r).split(' ').forEach(id=>topo.set(id,y)); });
+  renderPx(); if(semAnimar()) return;
+  const ids=new Set(mexeu.map(r=>r.id));
+  $('pxLista').querySelectorAll('tr[data-r]').forEach(tr=>{
+    const y=topo.get(tr.dataset.r), d=y==null?0:y-tr.getBoundingClientRect().top;
+    if(Math.abs(d)>1) tr.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
+    if(ids.has(tr.dataset.r)) [...tr.cells].forEach(c=>c.animate([{backgroundColor:'#cfe3b8'},{backgroundColor:getComputedStyle(c).backgroundColor}],{duration:900,easing:'ease-out'}));
+  });
+}
+let arr=null;
+const regPx=id=>pxRegs.find(r=>r.id===id);
+// o que acontece se soltar aqui
+function lerAlvo(){
+  const el=document.elementFromPoint(arr.x,arr.y), tr=el&&el.closest('#pxLista tr[data-r]'), dele=linhaTela(arr.r), r=arr.r;
+  if(!tr || tr===dele) return arr.grupo&&tr!==dele?{tirar:true,ok:true,txt:'Solte para tirar do rodotrem'}:{txt:arr.grupo?'Puxe para fora ou até outra nota':'Leve até a nota da outra carreta'};
+  const ms=daLinha(tr), nao=t=>({tr,nao:true,txt:t}), difs=(c,f)=>r[c]&&ms.some(m=>m[c]&&f(m[c])!==f(r[c]));
+  if(ms.some(m=>!numNota(m.nf))) return nao('Esta linha ainda não tem nota');
+  if(ms.length>3) return nao('Já tem 4 notas nesta viagem');
+  if(!arr.grupo && difs('placa',normPlaca)) return nao('As placas são diferentes');
+  if(!arr.grupo && difs('motorista',limpo)) return nao('Os motoristas são diferentes');
+  const soma=pesoT(r)+ms.reduce((a,m)=>a+pesoT(m),0), dest=m=>limpo(m.destino||m.cliente);
+  return {tr,ms,ok:true,txt:(soma>LIMITE_RODO?'Soma '+brPeso(soma)+' t, acima de um rodotrem':'Solte para juntar'+(soma?', '+brPeso(soma)+' t':''))+(ms.some(m=>dest(m)!==dest(r))?'. Destinos diferentes':'')};
+}
+function moverVoo(){
+  if(!arr || !arr.ativo) return;
+  const a=lerAlvo(); arr.alvo=a;
+  const w=arr.voo.offsetWidth, h=arr.voo.offsetHeight;
+  arr.vx=Math.max(8,Math.min(innerWidth-w-8,arr.x+(arr.toque?-w/2:14))); arr.vy=arr.toque?Math.max(8,arr.y-h-26):Math.min(innerHeight-h-8,arr.y+14);
+  arr.voo.style.transform='translate('+arr.vx+'px,'+arr.vy+'px)';
+  arr.voo.className='voo'+(a.ok?' ok':a.nao?' nao':''); const t=arr.voo.querySelector('small'); if(t.textContent!==a.txt) t.textContent=a.txt;
+  $('pxLista').querySelectorAll('tr.sobre,tr.naopode').forEach(x=>{ if(x!==a.tr) x.classList.remove('sobre','naopode'); });
+  if(a.tr){ a.tr.classList.toggle('sobre',!!a.ok); a.tr.classList.toggle('naopode',!!a.nao); }
+}
+function rolarVoo(){ // perto da borda a página anda sozinha
+  if(!arr || !arr.ativo) return;
+  const v=arr.y<120?arr.y-120:arr.y>innerHeight-80?arr.y-innerHeight+80:0;
+  if(v){ const y=scrollY; scrollBy(0,Math.max(-14,Math.min(14,v/5))); if(scrollY!==y) moverVoo(); }
+  requestAnimationFrame(rolarVoo);
+}
+function iniciarVoo(){
+  const r=regPx(arr.id), tr=r&&linhaTela(r); if(!tr){ arr=null; return; }
+  arr.ativo=true; arr.r=r; const g=gruposPx().get(r.id); arr.grupo=g&&tr.dataset.rs?g:null;
+  if(getSelection) getSelection().removeAllRanges();
+  arr.de=(tr.querySelector('[data-peg="'+r.id+'"]')||tr).getBoundingClientRect();
+  (arr.grupo?tr.querySelector('[data-peg="'+r.id+'"]'):tr).classList.add('saindo'); document.body.classList.add('arrastando');
+  arr.voo=document.createElement('div'); arr.voo.className='voo'; arr.voo.innerHTML='<span class="p">'+(pesoT(r)?brPeso(pesoT(r))+' t':'')+'</span><b>'+esc(r.nf)+'</b><small></small>'; document.body.appendChild(arr.voo);
+  if(!semAnimar()) arr.voo.animate([{opacity:0},{opacity:1}],{duration:120});
+  if(arr.toque && navigator.vibrate) navigator.vibrate(12);
+  moverVoo(); requestAnimationFrame(rolarVoo);
+}
+function largarVoo(solta){
+  if(!arr) return; const a=arr; clearTimeout(a.t); arr=null;
+  if(!a.ativo){ if(pxPendente && !editandoPx()) renderPx(); return; }
+  document.body.classList.remove('arrastando'); $('pxLista').querySelectorAll('.saindo,.sobre,.naopode').forEach(x=>x.classList.remove('saindo','sobre','naopode'));
+  const al=solta&&a.alvo||{}, vai=al.ok, ate=vai&&al.tr?al.tr.getBoundingClientRect():a.de;
+  if(semAnimar() || (vai&&al.tirar)) a.voo.remove();
+  else{ const f=a.voo.animate([{transform:'translate('+a.vx+'px,'+a.vy+'px)',opacity:1},{transform:'translate('+(vai?Math.max(8,ate.left+90):ate.left)+'px,'+ate.top+'px) scale(.8)',opacity:0}],{duration:200,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'}); f.onfinish=()=>a.voo.remove(); setTimeout(()=>a.voo.remove(),400); }
+  if(!vai){ if(al.nao) avisar(al.txt+'. Acerte antes de juntar.',true); if(pxPendente && !editandoPx()) renderPx(); return; }
+  if(a.grupo) tirarNota(a.r,a.grupo,al.tirar?null:al.ms); else juntarNotas([...al.ms,a.r],true);
+}
+// tira uma nota do rodotrem; com "para", ela passa para a outra viagem e recebe placa, motorista e origem de lá
+async function tirarNota(r,g,para){
+  if(!('viagem_grupo' in r)){ avisar('Falta rodar o arquivo romaneio_rodotrem.sql no Supabase.',true); return; }
+  const muda=async(ms,id)=>{ const {error}=await supa.from('programacao').update({viagem_grupo:id}).in('id',ms.map(m=>m.id)); if(error) throw error; ms.forEach(m=>m.viagem_grupo=id); };
+  const resto=g.membros.filter(m=>m!==r), novo=para?[...para,r].sort(porNota):[r];
+  if(para && para.reduce((a,m)=>a+pesoT(m),pesoT(r))>LIMITE_RODO){ const c='m'+novo.map(m=>m.id).join(); if(juntarAssim!==c){ juntarAssim=c; avisar('Juntas somam '+brPeso(novo.reduce((a,m)=>a+pesoT(m),0))+' t, mais do que um rodotrem leva. Se for isso mesmo, arraste de novo.',true); return; } juntarAssim=''; }
+  try{
+    await muda(resto,resto[0].id); await muda(novo,novo[0].id);
+    if(para){
+      const base=para.find(m=>m.placa)||para[0], pl=linhaUnida(r); if(pl) pl.juntada_em=null;
+      r.placa=''; r.motorista=r.origem=null; guardarRascunho(r); renderSuave(novo); espelhar(base,'placa');
+      await gravarLinha(r); if(document.activeElement && editandoPx()) document.activeElement.blur(); renderPx();
+      avisar('Nota '+r.nf+' passou para a viagem '+(base.placa?'da placa '+base.placa:'da nota '+para[0].nf)+'.');
+    }else{ renderSuave(g.membros); avisar('Nota '+r.nf+' saiu do rodotrem.'+(resto.length>1?'':' Agora são 2 viagens.')); }
+  }catch(e){ await carregarPx(); avisar(erroProg(e),true); }
+}
+$('pxLista').addEventListener('pointerdown',e=>{
+  if(e.button || !e.isPrimary || arr || e.target.closest('input,button,a')) return;
+  const p=e.target.closest('[data-peg]'), tr=e.target.closest('tr[data-solta]'); if(!p && !tr) return;
+  if(p && !p.closest('tr[data-solta],tr[data-rs]')) return;
+  arr={id:p?p.dataset.peg:tr.dataset.r,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,toque:e.pointerType!=='mouse',ptr:e.pointerId};
+  if(arr.toque) arr.t=setTimeout(()=>{ if(arr) iniciarVoo(); },300);
+});
+document.addEventListener('pointermove',e=>{
+  if(!arr || e.pointerId!==arr.ptr) return; arr.x=e.clientX; arr.y=e.clientY;
+  if(arr.ativo) moverVoo();
+  else if(Math.hypot(arr.x-arr.x0,arr.y-arr.y0)>(arr.toque?10:5)){ if(arr.toque) largarVoo(false); else iniciarVoo(); }
+});
+document.addEventListener('pointerup',e=>{ if(arr && e.pointerId===arr.ptr) largarVoo(true); });
+document.addEventListener('pointercancel',e=>{ if(arr && e.pointerId===arr.ptr) largarVoo(false); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && arr) largarVoo(false); });
+window.addEventListener('blur',()=>largarVoo(false));
+$('pxLista').addEventListener('touchmove',e=>{ if(arr && arr.ativo) e.preventDefault(); },{passive:false});
+$('pxLista').addEventListener('contextmenu',e=>{ if(arr && arr.toque) e.preventDefault(); });
+$('pxLista').addEventListener('selectstart',e=>{ if(arr) e.preventDefault(); });
+$('pxLista').addEventListener('dragstart',e=>e.preventDefault());
+
 function barraJuntar(){
   const rs=pxDados.filter(x=>x.r && !x.v && pxMarcadas.has(x.r.id)); $('pxJuntar').style.display=rs.length?'':'none';
   const soma=rs.reduce((a,x)=>a+pesoT(x.r),0);
@@ -891,6 +1010,7 @@ let pxPendente=false;
 const editandoPx=()=>{ const a=document.activeElement; return a && a.tagName==='INPUT' && a.type!=='checkbox' && $('pxLista').contains(a); };
 function renderPx(){
   if($('vProg').style.display==='none') return;
+  if(arr){ pxPendente=true; return; } // nota sendo arrastada
   if(editandoPx()){ pxPendente=true; resumoPx(); return; } // alguém está digitando: não troca a tabela agora
   pxPendente=false;
   if(pxErro){ $('pxKpis').innerHTML=''; $('pxLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(pxErro)+'</div>'; return; }
@@ -902,7 +1022,8 @@ function renderPx(){
   resumoPx();
   if(!pxDados.length){ $('pxLista').innerHTML='<div class="vazio">Nada programado neste dia. Importe a planilha, as notas em XML ou as duas.</div>'; return; }
   const inp=(i,k,cls,r,l,rot)=>'<input class="'+cls+(r[k]?'':' vazio-c')+'" data-l="'+i+'" data-k="'+k+'" list="'+l+'" aria-label="'+rot+'" placeholder="'+rot+'" value="'+esc(r[k]||'').replace(/"/g,'&quot;')+'">';
-  $('pxLista').innerHTML='<div class="tab px"><table><thead><tr><th>Situação</th><th>Nota</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th class="n">Peso entregue</th><th>Romaneio</th><th></th></tr></thead><tbody>'+
+  const soltas=pxDados.filter(x=>!x.v && numNota(x.r.nf)).length, temRodo=[...grupos.values()].some(g=>g.membros.every(m=>!pxDados.find(y=>y.r===m).v));
+  $('pxLista').innerHTML=(soltas>1?'<p class="px-dica">Rodotrem: segure uma nota e solte em cima da outra.'+(temRodo?' Para tirar, puxe a nota para fora.':'')+'</p>':'')+'<div class="tab px"><table><thead><tr><th>Situação</th><th>Nota</th><th>Placa</th><th>Motorista</th><th>Trajeto</th><th class="n">Peso NF</th><th class="n">Peso entregue</th><th>Romaneio</th><th></th></tr></thead><tbody>'+
     pxDados.map((x,i)=>{
       const {r,v}=x, k=sitPx(x), dest=r&&(r.destino||r.cliente), c=r&&v&&cargaDaNota(r,v);
       const outro=r&&v&&dest&&(c?c.destino:v.destino)&&!emComum(dest,c?c.destino:v.destino);
@@ -910,9 +1031,9 @@ function renderPx(){
       const g=grupos.get(r.id), soma=g?g.membros.reduce((a,m)=>a+pesoT(m),0):0, aberto=g&&g.membros.every(m=>!pxDados.find(y=>y.r===m).v);
       const cab=g&&g.membros[0]===r&&!g.membros.every(m=>!pxDados.find(y=>y.r===m).v)?'<tr class="rodo-cab"><td colspan="9"><div><span><b>Rodotrem</b>, 1 viagem com '+g.membros.length+' notas'+(soma?', '+brPeso(soma)+' t':'')+'</span>'+(aberto?'<button class="cad-mini" data-sep="'+i+'">Separar</button>':'')+'</div></td></tr>':'';
       const marca=!v&&numNota(r.nf)?'<input type="checkbox" class="marca-px" data-mk="'+r.id+'" aria-label="Marcar nota '+esc(r.nf)+' para juntar"'+(pxMarcadas.has(r.id)?' checked':'')+'>':'';
-      const selo='<td data-l="Situação" class="nw">'+marca+'<span class="selo '+k+'">'+PX[k]+'</span></td><td data-l="Nota"><b>'+esc((r?r.nf:v.nf)||'-')+'</b></td>';
+      const selo='<td data-l="Situação" class="nw">'+marca+'<span class="selo '+k+'">'+PX[k]+'</span></td><td data-l="Nota">'+(!v&&numNota(r.nf)?peg(r):'<b>'+esc((r?r.nf:v.nf)||'-')+'</b>')+'</td>';
       if(g && !g.membros.some(m=>pxDados.find(y=>y.r===m).v)) return g.membros[0]===r?linhaRodo(g,i,inp):'';
-      if(!v) return cab+'<tr data-r="'+r.id+'" class="'+(g?'rodo ':'')+(rasc.has(r.id)?'mudou':'')+'">'+selo+
+      if(!v) return cab+'<tr data-r="'+r.id+'"'+(numNota(r.nf)&&!g?' data-solta':'')+' class="'+(g?'rodo ':'')+(rasc.has(r.id)?'mudou':'')+'">'+selo+
         '<td data-l="Placa">'+inp(i,'placa','placa',r,'dlPlacas','Placa')+'</td><td data-l="Motorista">'+inp(i,'motorista','mot',r,'dlMotoristas','Motorista')+'</td>'+
         '<td class="rota-cell">'+inp(i,'origem','ori',r,'dlOrigens','Origem')+'<span class="dest">'+esc(dest||'destino não informado')+'</span>'+avisoPlanilha(r)+'</td>'+
         '<td data-l="Peso NF" class="n">'+esc(r.peso_nf||'-')+'</td><td data-l="Peso entregue" class="n">-</td><td data-l="Romaneio">-</td>'+
@@ -952,7 +1073,7 @@ function linhaRodo(g,i,inp){
   const umSo=ms.every(m=>limpo(dest(m))===limpo(dest(r)));
   return '<tr data-r="'+r.id+'" data-rs="'+ms.map(m=>m.id).join(' ')+'" class="rodo junta'+(mud?' mudou':'')+'">'+
     '<td data-l="Situação" class="nw"><div><span class="selo-rodo">Rodotrem</span><span class="selo '+st+'">'+PX[st]+'</span></div></td>'+
-    '<td data-l="Notas"><div class="nts">'+ms.map(m=>'<b>'+esc(m.nf)+'</b>').join('')+'</div></td>'+
+    '<td data-l="Notas"><div class="nts">'+ms.map(peg).join('')+'</div></td>'+
     '<td data-l="Placa">'+inp(i,'placa','placa',r,'dlPlacas','Placa')+'</td><td data-l="Motorista">'+inp(i,'motorista','mot',r,'dlMotoristas','Motorista')+'</td>'+
     '<td class="rota-cell">'+inp(i,'origem','ori',r,'dlOrigens','Origem')+(umSo?'<span class="dest">'+esc(dest(r))+'</span>':ms.map(m=>'<span class="dest" data-nt="'+esc(m.nf)+': ">'+esc(dest(m))+'</span>').join(''))+avisosRodo(ms)+'</td>'+
     '<td data-l="Peso NF" class="n"><div class="nts">'+ms.map(m=>'<span>'+esc(m.peso_nf||'-')+'</span>').join('')+(soma?'<small>'+brPeso(soma)+' t</small>':'')+'</div></td><td data-l="Peso entregue" class="n">-</td><td data-l="Romaneio">-</td>'+
