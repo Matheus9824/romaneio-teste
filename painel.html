@@ -213,6 +213,12 @@
   .troca{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(24,32,15,.22);padding:16px}
   .troca label{display:block;font-weight:600;font-size:15px;margin-bottom:8px} .troca .ln{display:flex;gap:8px} .troca input{flex:1;min-width:0;min-height:42px} .troca .btn{min-height:42px}
   .troca p{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .troca p.erro{color:var(--danger)} .troca .tirar{margin:12px 0 0;padding:12px 0 0;border:none;border-top:1px solid var(--line2);background:none;width:100%;text-align:left;color:#35601f;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .peg-l{display:flex!important;align-items:center;gap:3px;padding:0 33px 0 0!important;position:relative;width:max-content} .nts .peg-l .peg-x{position:absolute;left:calc(100% - 30px);top:50%;transform:translateY(-50%)}
+  .peg-x{border:none;background:none;color:#7c8772;min-width:30px;height:30px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:inherit;font-size:13px;font-weight:600;transition:background-color .15s,color .15s}
+  .peg-x svg{width:11px;height:11px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:none} .peg-x:hover,.peg-x:focus-visible{background:var(--dangerbg);color:var(--danger);outline:none}
+  .peg-x.certeza,.peg-x.certeza:hover{background:var(--danger);color:#fff;padding:0 10px;z-index:3;box-shadow:0 4px 12px rgba(24,32,15,.22)}
+  @media(pointer:coarse){ .peg-l{padding-right:41px!important} .nts .peg-l .peg-x{left:calc(100% - 38px);min-width:38px;height:36px} } @media(max-width:860px){ .nts .peg-l .peg-x.certeza{left:auto;right:calc(100% + 6px)} }
+  .troca .tirar.del{color:var(--danger);margin-top:0;border-top:none}
   .peg:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.2)} .peg.aberta{border-color:var(--accent);box-shadow:0 0 0 3px rgba(53,96,31,.16)}
   .px-dica{margin:0 0 10px;color:var(--muted);font-size:14px}
   .px tr.rodo td:first-child{box-shadow:inset 4px 0 0 #9fbf86} .px tr.rodo.mudou td:first-child{box-shadow:inset 4px 0 0 #35601f}
@@ -821,6 +827,30 @@ async function separarNotas(g){
    Mouse: segura e puxa. Toque: segura um instante e puxa. A linha solta anda inteira; no rodotrem anda só a nota.
    Soltar em outra linha junta; puxar a nota do rodotrem para fora tira. Esc cancela. */
 const peg=r=>'<b class="peg'+(trocando&&trocando.id===r.id?' aberta':'')+'" data-peg="'+r.id+'" role="button" tabindex="0" title="Clique para trocar a nota. Segure e puxe para mover." aria-label="Trocar a nota '+esc(r.nf)+'">'+esc(r.nf)+'</b>';
+// no rodotrem cada nota tem o seu x; o primeiro clique pergunta, o segundo exclui
+let certezaX=null, certezaT=0;
+const pegX=r=>{ const c=certezaX===r.id; return '<span class="peg-l">'+peg(r)+'<button type="button" class="peg-x'+(c?' certeza':'')+'" data-exn="'+r.id+'" title="Excluir a nota '+esc(r.nf)+'" aria-label="'+(c?'Confirmar: excluir':'Excluir')+' a nota '+esc(r.nf)+'">'+(c?'Excluir':'<svg viewBox="0 0 11 11" aria-hidden="true"><path d="M1.5 1.5l8 8M9.5 1.5l-8 8"/></svg>')+'</button></span>'; };
+function pintarX(){ $('pxLista').querySelectorAll('.peg-l').forEach(e=>{ const id=e.querySelector('[data-exn]').dataset.exn, tem=e.querySelector('.certeza'), r=regPx(id); if(r && !!tem!==(certezaX===id)){ const f=document.activeElement===e.querySelector('[data-exn]'); e.outerHTML=pegX(r); if(f){ const b=$('pxLista').querySelector('[data-exn="'+id+'"]'); if(b) b.focus(); } } }); }
+function clicarX(id){
+  clearTimeout(certezaT);
+  if(certezaX!==id){ certezaX=id; pintarX(); certezaT=setTimeout(()=>{ certezaX=null; pintarX(); },4000); return; }
+  certezaX=null; const r=regPx(id), g=r&&gruposPx().get(id); if(g) excluirDoRodo(r,g); else pintarX();
+}
+// exclui uma nota e deixa a outra na viagem, com a mesma placa, motorista e origem
+async function excluirDoRodo(r,g){
+  const resto=g.membros.filter(m=>m!==r), fica=resto[0], pl=linhaUnida(r), conf=e=>{ if(e.error) throw e.error; };
+  $('pxLista').querySelectorAll('[data-exn]').forEach(b=>b.disabled=true);
+  try{
+    const id=resto.length>1?fica.id:null;
+    conf(await supa.from('programacao').update({viagem_grupo:id}).in('id',resto.map(m=>m.id)));
+    const passa=pl && !linhaUnida(fica); // a linha da planilha segue com a nota que ficou
+    if(passa) conf(await supa.from('programacao').update({juntada_em:fica.id}).eq('id',pl.id));
+    conf(await supa.from('programacao').delete().eq('id',r.id));
+    resto.forEach(m=>m.viagem_grupo=id); if(pl) pl.juntada_em=passa?fica.id:null; if(passa && gravado.has(fica.id)) gravado.get(fica.id).pl=pl.id;
+    rasc.delete(r.id); gravado.delete(r.id); pxRegs=pxRegs.filter(x=>x!==r); if(manEditId===r.id){ limparManual(); abrirManual(false); }
+    renderSuave(resto); avisar('Nota '+r.nf+' excluída. '+(resto.length>1?'As notas '+juntaE(resto.map(m=>m.nf))+' continuam':'A '+fica.nf+' continua')+' na viagem.');
+  }catch(e){ await carregarPx(); avisar('Não foi possível excluir: '+(e.message||e),true); }
+}
 const semAnimar=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // redesenha a tabela com as linhas deslizando para o lugar novo
 function renderSuave(mexeu){
@@ -917,7 +947,7 @@ document.addEventListener('pointerup',e=>{ if(arr && e.pointerId===arr.ptr) larg
 document.addEventListener('pointercancel',e=>{ if(arr && e.pointerId===arr.ptr) largarVoo(false); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && arr) largarVoo(false); });
 window.addEventListener('blur',()=>largarVoo(false));
-$('pxLista').addEventListener('click',e=>{ const p=e.target.closest('[data-peg]'); if(p && Date.now()-voouEm>350){ e.stopPropagation(); abrirTroca(p.dataset.peg); } });
+$('pxLista').addEventListener('click',e=>{ const x=e.target.closest('[data-exn]'); if(x){ clicarX(x.dataset.exn); return; } const p=e.target.closest('[data-peg]'); if(p && Date.now()-voouEm>350){ e.stopPropagation(); abrirTroca(p.dataset.peg); } });
 $('pxLista').addEventListener('keydown',e=>{ const p=e.target.closest('[data-peg]'); if(p && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); e.stopPropagation(); abrirTroca(p.dataset.peg); } });
 /* ---------- TROCAR A NOTA ----------
    Clique no número: a nota nova entra no lugar, com a placa, o motorista e a origem da viagem. A antiga sai da programação. */
@@ -930,11 +960,12 @@ function posTroca(){
 function abrirTroca(id){
   const r=regPx(id), tr=r&&linhaTela(r); if(!tr) return; if(trocando){ if(trocando.ocupado) return; const era=trocando.id; fecharTroca(); if(era===id) return; }
   acordarNs(); const rodo=!!tr.dataset.rs, el=document.createElement('form'); el.className='troca'; el.autocomplete='off'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Trocar a nota '+r.nf);
-  el.innerHTML='<label for="trNum">Trocar a nota '+esc(r.nf)+' por</label><div class="ln"><input id="trNum" inputmode="numeric" placeholder="Nº da nota nova"><button class="btn btn-primary">Trocar</button></div><p>A nova entra '+(rodo?'no rodotrem':'nesta viagem')+' com a mesma placa, motorista e origem. A '+esc(r.nf)+' sai da programação.</p>'+(rodo?'<button type="button" class="tirar">Tirar a '+esc(r.nf)+' do rodotrem</button>':'');
+  el.innerHTML='<label for="trNum">Trocar a nota '+esc(r.nf)+' por</label><div class="ln"><input id="trNum" inputmode="numeric" placeholder="Nº da nota nova"><button class="btn btn-primary">Trocar</button></div><p>A nova entra '+(rodo?'no rodotrem':'nesta viagem')+' com a mesma placa, motorista e origem. A '+esc(r.nf)+' sai da programação.</p>'+(rodo?'<button type="button" class="tirar">Tirar do rodotrem e deixar na lista</button><button type="button" class="tirar del">Excluir a '+esc(r.nf)+'</button>':'');
   document.body.appendChild(el); trocando={id,el}; posTroca(); if(!semAnimar()) el.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:140,easing:'ease-out'});
   el.querySelector('input').focus({preventScroll:true});
   el.addEventListener('submit',e=>{ e.preventDefault(); if(!trocando.ocupado) trocarNota(regPx(id),el.querySelector('input').value); });
   if(rodo) el.querySelector('.tirar').addEventListener('click',()=>{ const x=regPx(id), g=x&&gruposPx().get(id); fecharTroca(); if(g) tirarNota(x,g); });
+  const ex=el.querySelector('.del'); if(ex) ex.addEventListener('click',()=>{ if(ex.dataset.ok!=='1'){ ex.dataset.ok='1'; ex.textContent='Clique de novo para excluir a '+r.nf; return; } const x=regPx(id), g=x&&gruposPx().get(id); fecharTroca(); if(g) excluirDoRodo(x,g); });
 }
 document.addEventListener('pointerdown',e=>{ if(trocando && !trocando.ocupado && !trocando.el.contains(e.target) && !e.target.closest('[data-peg]')) fecharTroca(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && trocando && !trocando.ocupado){ const p=$('pxLista').querySelector('[data-peg="'+trocando.id+'"]'); fecharTroca(); if(p) p.focus(); } });
@@ -1151,7 +1182,7 @@ function linhaRodo(g,i,inp){
   const umSo=ms.every(m=>limpo(dest(m))===limpo(dest(r)));
   return '<tr data-r="'+r.id+'" data-rs="'+ms.map(m=>m.id).join(' ')+'" class="rodo junta'+(mud?' mudou':'')+'">'+
     '<td data-l="Situação" class="nw"><div><span class="selo-rodo">Rodotrem</span><span class="selo '+st+'">'+PX[st]+'</span></div></td>'+
-    '<td data-l="Notas"><div class="nts">'+ms.map(peg).join('')+'</div></td>'+
+    '<td data-l="Notas"><div class="nts">'+ms.map(pegX).join('')+'</div></td>'+
     '<td data-l="Placa">'+inp(i,'placa','placa',r,'dlPlacas','Placa')+'</td><td data-l="Motorista">'+inp(i,'motorista','mot',r,'dlMotoristas','Motorista')+'</td>'+
     '<td class="rota-cell">'+inp(i,'origem','ori',r,'dlOrigens','Origem')+(umSo?'<span class="dest">'+esc(dest(r))+'</span>':ms.map(m=>'<span class="dest" data-nt="'+esc(m.nf)+': ">'+esc(dest(m))+'</span>').join(''))+avisosRodo(ms)+'</td>'+
     '<td data-l="Peso NF" class="n"><div class="nts">'+ms.map(m=>'<span>'+esc(m.peso_nf||'-')+'</span>').join('')+(soma?'<small>'+brPeso(soma)+' t</small>':'')+'</div></td><td data-l="Peso entregue" class="n">-</td><td data-l="Romaneio">-</td>'+
