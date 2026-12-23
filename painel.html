@@ -186,6 +186,8 @@
   .hist small{display:block;color:var(--muted);font-size:13px}
   .excluir{display:flex;gap:8px}
 
+  input.fora-cad,input.fora-cad:focus{border-color:var(--danger);background:var(--dangerbg);box-shadow:none}
+  .rep .cad-mini{padding:4px 6px;margin-left:2px}
   .rep{color:var(--danger);font-weight:600}
   .aviso{background:var(--dangerbg);color:var(--danger);border-radius:8px;padding:12px 14px;margin-bottom:20px;font-size:14px;font-weight:500}
   .excluir{margin-top:28px;padding-top:18px;border-top:1px solid var(--line2)}
@@ -719,13 +721,14 @@ function melhorDaPlanilha(nota, placa, regs){
 async function juntarPlanilha(dia){
   const {data,error}=await supa.from('programacao').select('*').eq('data_programacao',dia);
   if(error || !data.length || !('juntada_em' in data[0])) return 0;
+  if(!cad.origem) await carregarListas();
   let n=0;
   for(const nota of data.filter(x=>x.nota_id && x.placa && !data.some(y=>y.juntada_em===x.id))){
     const pl=melhorDaPlanilha(nota,nota.placa,data);
     if(!pl || !mesmaCidade(nota,pl)) continue;
     const a=await supa.from('programacao').update({juntada_em:nota.id}).eq('id',pl.id); if(a.error) throw a.error;
     pl.juntada_em=nota.id; n++;
-    const muda={}; if(!nota.motorista && pl.motorista) muda.motorista=pl.motorista; if(!nota.origem && pl.origem) muda.origem=pl.origem;
+    const muda={}; if(!nota.motorista && pl.motorista) muda.motorista=pl.motorista; if(!nota.origem && doPl(pl,'origem')) muda.origem=doPl(pl,'origem');
     if(Object.keys(muda).length){ const b=await supa.from('programacao').update(muda).eq('id',nota.id); if(b.error) throw b.error; }
   }
   return n;
@@ -737,14 +740,51 @@ function sugerirPlacas(r){
   $('dlPlacasPx').innerHTML=ls.map(x=>'<option value="'+esc(x.placa).replace(/"/g,'&quot;')+'">'+esc([x.motorista,x.destino].filter(Boolean).join(', '))+'</option>').join('');
   return true;
 }
+/* ---------- SÓ O QUE ESTÁ NO CADASTRO ----------
+   Origem e destino: nome igual, ou o único que combina com o que foi escrito, entra com o nome do cadastro. O resto não passa. */
+const cad={origem:null,destino:null}; // null = ainda não carregou
+const limpo=t=>normTxt(t).replace(/[^A-Z0-9]+/g,' ').trim();
+function acharCad(tipo,txt){
+  const n=limpo(txt), l=cad[tipo]||[]; if(!n) return '';
+  const igual=l.find(x=>limpo(x.nome)===n); if(igual) return igual.nome;
+  const ps=n.length>2?l.filter(x=>{ const L=' '+limpo(x.nome); return n.split(' ').every(w=>L.includes(' '+w)); }):[]; return ps.length===1?ps[0].nome:'';
+}
+async function conferirLocal(tipo,txt,antes){
+  if(antes && limpo(antes)===limpo(txt)) return antes;
+  const n=acharCad(tipo,txt); if(n) return n;
+  await carregarListas(); return acharCad(tipo,txt); // pode ter sido cadastrado agora há pouco
+}
+const msgFora=(tipo,txt)=>cad[tipo]?'"'+txt+'" não está cadastrado. Escolha na lista ou inclua em Cadastros, '+(tipo==='origem'?'Origens':'Destinos')+'.':'Não deu para conferir os cadastros. Verifique a internet e tente de novo.';
+const foraCad=(tipo,txt)=>!!txt && !!cad[tipo] && !acharCad(tipo,txt);
+// a planilha abrevia: "COMBIO" + "Mogi Guaçu/SP" vira o destino do cadastro com esse nome nessa cidade
+function destinoDaPlanilha(cliente,unidade){
+  const cid=cidadeProg({unidade}), w=palavras(cliente)[0], txt=[cliente,unidade].filter(Boolean).join(' ');
+  const ps=cid&&w?(cad.destino||[]).filter(x=>x.cid===cid && limpo(x.nome).split(' ').includes(w)):[];
+  return ps.length===1?ps[0].nome:(acharCad('destino',txt)||txt);
+}
+// o que a linha da planilha passa para a nota (origem só se estiver no cadastro)
+const doPl=(pl,c)=>c==='origem'&&cad.origem?acharCad('origem',pl.origem):pl[c];
 const PX={completar:'Completar',falta:'Falta',fora:'Fora da programação',entregue:'Realizada'};
 const faltaDado=r=>!r.placa||!r.motorista||!r.origem;
 const sitPx=x=>!x.v?(faltaDado(x.r)?'completar':'falta'):(!x.r?'fora':'entregue');
-// a placa foi unida a uma linha da planilha que vai para outra cidade: avisa para conferir
+// avisos embaixo do trajeto: planilha com outra cidade e nomes fora do cadastro
 function avisoPlanilha(r){
-  const pl=linhaUnida(r);
-  return pl && !mesmaCidade(r,pl) ? '<small class="rep">Na planilha esta placa vai para '+esc(pl.destino||pl.cliente||'outro destino')+'. Confira.</small>' : '';
+  const pl=linhaUnida(r), dest=r.destino||r.cliente, a=[];
+  if(pl && !mesmaCidade(r,pl)) a.push('Na planilha esta placa vai para '+esc(pl.destino||pl.cliente||'outro destino')+'. Confira.');
+  if(pl && pl.origem && !r.origem) a.push('Na planilha a origem é '+esc(pl.origem)+', que não está cadastrada.');
+  if(foraCad('origem',r.origem)) a.push('Origem não cadastrada.');
+  if(foraCad('destino',dest)) a.push('Destino não cadastrado.'+(r.nota_id&&r.cliente&&r.unidade?' <button class="cad-mini" data-cad-dest="'+r.id+'">Cadastrar</button>':''));
+  return a.map(t=>'<small class="rep">'+t+'</small>').join('');
 }
+// cliente novo que veio na nota: cadastra com o nome e a cidade da própria nota
+$('pxLista').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-cad-dest]'); if(!b) return;
+  const r=pxRegs.find(x=>x.id===b.dataset.cadDest); if(!r) return; b.disabled=true;
+  const [,cidade,uf]=r.unidade.match(/^(.*?)(?:\/([A-Z]{2}))?$/);
+  const {error}=await supa.from('clientes').insert({nome:r.cliente,cidade:cidade||null,uf:uf||null});
+  if(error){ b.disabled=false; avisar('Não foi possível cadastrar: '+error.message,true); return; }
+  await carregarListas(); avisar(r.cliente+', '+cidade+', cadastrado em Destinos.');
+});
 let pxPendente=false;
 const editandoPx=()=>{ const a=document.activeElement; return a && a.tagName==='INPUT' && $('pxLista').contains(a); };
 function renderPx(){
@@ -827,19 +867,25 @@ function aplicarRascunhos(){
     if(r.nota_id && mudouPlaca){
       const sai=linhaUnida(r); if(sai) sai.juntada_em=null;
       const pl=r.placa?melhorDaPlanilha(r,r.placa,pxRegs):null;
-      if(pl){ pl.juntada_em=r.id; ['motorista','origem'].forEach(c=>{ if(!r[c] && pl[c]) r[c]=pl[c]; }); guardarRascunho(r); }
+      if(pl){ pl.juntada_em=r.id; ['motorista','origem'].forEach(c=>{ if(!r[c] && doPl(pl,c)) r[c]=doPl(pl,c); }); guardarRascunho(r); }
     }
   });
 }
+let recusado={};
 function mudarCelula(r,x){
-  const k=x.dataset.k, tr=x.closest('tr'), novo=x.value.trim().toUpperCase();
+  const k=x.dataset.k, tr=x.closest('tr'); let novo=x.value.trim().toUpperCase();
   if(k==='placa' && normPlaca(novo)===normPlaca(r.placa)){ x.value=r.placa||''; return; }
+  if(k==='origem' && novo && limpo(novo)!==limpo(r.origem)){
+    const n=acharCad('origem',novo);
+    if(!n){ x.value=r.origem||''; recusado={id:r.id,em:Date.now(),txt:novo}; avisar(msgFora('origem',novo),true); carregarListas(); return; }
+    novo=n;
+  }
   x.value=novo; r[k]=novo||(k==='placa'?'':null);
   if(k==='placa'){
     const sai=r.nota_id?linhaUnida(r):null;
-    if(sai){ sai.juntada_em=null; ['motorista','origem'].forEach(c=>{ if(r[c]===sai[c]) r[c]=null; }); } // o que veio da placa anterior sai junto
+    if(sai){ sai.juntada_em=null; ['motorista','origem'].forEach(c=>{ if(r[c]===doPl(sai,c)) r[c]=null; }); } // o que veio da placa anterior sai junto
     const entra=r.nota_id&&novo?melhorDaPlanilha(r,novo,pxRegs):null;
-    if(entra){ entra.juntada_em=r.id; ['motorista','origem'].forEach(c=>{ if(entra[c]) r[c]=entra[c]; }); }
+    if(entra){ entra.juntada_em=r.id; ['motorista','origem'].forEach(c=>{ if(doPl(entra,c)) r[c]=doPl(entra,c); }); }
     if(novo && !r.motorista){ // sem planilha: motorista único da placa no cadastro
       const ms=manMot.filter(m=>normPlaca(m.placa)===normPlaca(novo)); if(ms.length===1) r.motorista=ms[0].nome;
     }
@@ -860,6 +906,8 @@ const linhaTela=r=>$('pxLista').querySelector('tr[data-r="'+r.id+'"]');
 const nomeLinha=r=>r.nf?'Nota '+r.nf:r.placa?'Placa '+r.placa:'Linha sem nota';
 const juntaE=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
 async function salvarLinhas(rs){
+  // clicou em Salvar direto de um campo com nome não cadastrado: não salva sem a pessoa ver
+  if(Date.now()-recusado.em<800 && rs.some(r=>r.id===recusado.id)){ const t=recusado.txt; recusado={}; avisar(msgFora('origem',t)+' A linha não foi salva.',true); return; }
   const incompletas=rs.filter(faltaDado), prontas=rs.filter(r=>!faltaDado(r) && rasc.has(r.id));
   incompletas.forEach(r=>{ const tr=linhaTela(r); if(tr) OBRIG.forEach(([c])=>tr.querySelector('[data-k="'+c+'"]').classList.toggle('faltou',!r[c])); });
   let ok=0, erro='';
@@ -893,8 +941,9 @@ async function gravarLinha(r){
 $('pxSalvarOk').addEventListener('click',()=>salvarLinhas(pxDados.filter(x=>x.r && !x.v && !x.oculta && rasc.has(x.r.id)).map(x=>x.r)));
 window.addEventListener('beforeunload',e=>{ if(rasc.size){ e.preventDefault(); e.returnValue=''; } }); // fechar com linha não salva: o navegador pergunta
 // mesma origem para todas: preenche na tela, falta salvar
-$('pxOrigemOk').addEventListener('click',()=>{
-  const o=$('pxOrigemTxt').value.trim().toUpperCase(); if(!o){ avisar('Preencha a origem.',true); $('pxOrigemTxt').focus(); return; }
+$('pxOrigemOk').addEventListener('click',async()=>{
+  const t=$('pxOrigemTxt').value.trim().toUpperCase(); if(!t){ avisar('Preencha a origem.',true); $('pxOrigemTxt').focus(); return; }
+  const o=await conferirLocal('origem',t); if(!o){ $('pxOrigemTxt').classList.add('fora-cad'); avisar(msgFora('origem',t),true); return; }
   aplicarOrigem(o);
 });
 async function aplicarOrigem(o){
@@ -926,7 +975,7 @@ function lerNota(txt){
 function destinoDaNota(n){
   const c=pxClientes.find(c=>normTxt(c.nome)===normTxt(n.nome) && normTxt(c.cidade)===normTxt(n.cidade));
   const nome=(c?c.nome:n.nome).toUpperCase(), cid=(c?c.cidade||'':n.cidade).toUpperCase();
-  return nome+(cid&&!nome.includes(cid)?' '+cid:'');
+  return nome+(cid&&!normTxt(nome).includes(normTxt(cid))?' '+cid:'');
 }
 async function importarXml(files){
   const dia=$('pxData').value; if(!dia){ avisar('Escolha o dia da programação.'); return; }
@@ -1236,9 +1285,9 @@ const CV=[['motorista','Motorista'],['placa','Placa do cavalo','p'],['carreta1',
   ['data_carregamento','Carregamento','d'],['data_entrega','Entrega','d'],['km_inicial','Km inicial','i'],['km_final','Km final','i'],['recebimento','Recebido por'],['observacoes','Observações','','full']];
 const CC=[['romaneio','Romaneio'],['nf','Nota'],['peso','Peso','n'],['unidade','Unidade'],['produto','Produto','','full'],['origem','Origem','','full'],['destino','Destino','','full']];
 function abrirCorrecao(v){
-  editando=true;
+  editando=true; if(!cad.origem) carregarListas();
   const val=(x,t)=>x==null?'':t==='n'?String(x).replace('.',','):t==='d'?String(x).slice(0,10):x;
-  const campo=(id,c,x)=>'<div class="'+(c[3]||'')+'"><label for="'+id+'">'+c[1]+'</label><input id="'+id+'" type="'+(c[2]==='d'?'date':'text')+'"'+(c[2]==='n'?' inputmode="decimal"':c[2]==='i'?' inputmode="numeric"':'')+(c[2]==='p'?' style="text-transform:uppercase"':'')+' value="'+esc(val(x,c[2])).replace(/"/g,'&quot;')+'"></div>';
+  const campo=(id,c,x)=>'<div class="'+(c[3]||'')+'"><label for="'+id+'">'+c[1]+'</label><input id="'+id+'" type="'+(c[2]==='d'?'date':'text')+'"'+(c[2]==='n'?' inputmode="decimal"':c[2]==='i'?' inputmode="numeric"':'')+(c[2]==='p'?' style="text-transform:uppercase"':'')+(c[0]==='origem'?' list="dlOrigens"':c[0]==='destino'?' list="dlDestinos"':'')+' value="'+esc(val(x,c[2])).replace(/"/g,'&quot;')+'"></div>';
   // viagem sem carga registrada: os dados da carga ficam na própria viagem
   const cargas=v.cargas.length?v.cargas:[{...v,romaneio:v.n_controle,id:null}];
   $('modalBody').innerHTML=cargas.map((c,i)=>'<h3>'+(cargas.length>1?'Carreta '+(c.ordem||i+1):'Carga')+'</h3><div class="edicao">'+CC.map(f=>campo('c'+i+'_'+f[0],f,c[f[0]])).join('')+'</div>').join('')+
@@ -1267,6 +1316,9 @@ async function salvarCorrecao(v,cargas){
     if(!cs[0].romaneio){ $('c0_romaneio').focus(); throw new Error('preencha o romaneio'); }
     if(!dv.placa){ $('v_placa').focus(); throw new Error('preencha a placa do cavalo'); }
     if(dv.km_inicial!=null && dv.km_final!=null && dv.km_final<=dv.km_inicial){ $('v_km_final').focus(); throw new Error('o km final tem que ser maior que o inicial'); }
+    for(let i=0;i<cs.length;i++) for(const k of ['origem','destino']) if(cs[i][k]){
+      const n=await conferirLocal(k,cs[i][k],cargas[i][k]); if(!n){ $('c'+i+'_'+k).focus(); throw new Error(msgFora(k,cs[i][k])); } cs[i][k]=n;
+    }
     const p=cs[0]; // a primeira carga também aparece como dados principais da viagem
     Object.assign(dv,{n_controle:p.romaneio,nf:p.nf,peso:p.peso,unidade:p.unidade,produto:p.produto,origem:p.origem,destino:p.destino});
     b.disabled=true; b.textContent='Salvando';
@@ -1452,7 +1504,7 @@ async function salvarCad(){
       const {error}=await supa.from(cadTabela).insert(obj);
       if(error) throw error;
     }
-    cadEditId=null; limparCadForm(); carregarCad();
+    cadEditId=null; limparCadForm(); carregarCad(); carregarListas();
   }catch(e){ avisar('Não foi possível salvar: '+(e.message||e)); }
 }
 
@@ -1461,7 +1513,7 @@ async function toggleCad(id, ativar){
   try{
     const {error}=await supa.from(cadTabela).update({ativo:ativar}).eq('id',id);
     if(error) throw error;
-    carregarCad();
+    carregarCad(); carregarListas();
   }catch(e){ avisar('Não foi possível: '+(e.message||e)); }
 }
 
@@ -1470,7 +1522,7 @@ $('btnGuardadas').addEventListener('click',()=>{ $('progBg').classList.add('show
 $('progX').addEventListener('click',()=>$('progBg').classList.remove('show'));
 $('progBg').addEventListener('click',e=>{ if(e.target===$('progBg')) $('progBg').classList.remove('show'); });
 /* ---------- PROGRAMAR MANUALMENTE ---------- */
-let manEditId=null, manEditReg=null, manMot=[];
+let manEditId=null, manEditReg=null, manMot=[], manAntes={}; // manAntes: origem e destino que a programação já tinha
 function abrirManual(abre){
   ['manForm','manTit'].forEach(id=>$(id).style.display=abre?'':'none');
   $('manTit').textContent=manEditId?'Editar programação':'Programar manualmente'; $('btnManual').setAttribute('aria-expanded',abre);
@@ -1483,14 +1535,17 @@ $('btnManual').addEventListener('click',()=>{
 $('manData').value=hojeLocal();
 // sugestões vindas dos cadastros, com os mesmos nomes que aparecem no app do motorista
 async function carregarListas(){
-  const nome=(c,sep)=>(c.nome+(c.cidade&&!c.nome.toUpperCase().includes(c.cidade.toUpperCase())?sep+c.cidade:'')).toUpperCase();
+  const nome=(c,sep)=>(c.nome+(c.cidade&&!normTxt(c.nome).includes(normTxt(c.cidade))?sep+c.cidade:'')).toUpperCase();
   const [f,c,m,v]=await Promise.all([
     supa.from('fornecedores').select('nome,cidade').eq('ativo',true).order('nome'), supa.from('clientes').select('nome,cidade').eq('ativo',true).order('nome'),
     supa.from('motoristas').select('nome,placa').eq('ativo',true).order('nome'), supa.from('veiculos').select('placa').eq('ativo',true).eq('tipo','cavalo').order('placa')]);
   manMot=m.data||[];
   const por=(id,xs)=>{ $(id).innerHTML=[...new Set(xs)].map(x=>'<option value="'+esc(x).replace(/"/g,'&quot;')+'">').join(''); };
-  por('dlOrigens',(f.data||[]).map(x=>nome(x,' - '))); por('dlDestinos',(c.data||[]).map(x=>nome(x,' ')));
+  const lista=(q,sep)=>[...new Map(q.data.map(x=>({nome:nome(x,sep),cid:normTxt(x.cidade).replace(/[^A-Z0-9]/g,'')})).map(x=>[limpo(x.nome),x])).values()];
+  if(!f.error){ cad.origem=lista(f,' - '); por('dlOrigens',cad.origem.map(x=>x.nome)); }
+  if(!c.error){ cad.destino=lista(c,' '); por('dlDestinos',cad.destino.map(x=>x.nome)); }
   por('dlMotoristas',manMot.map(x=>x.nome)); por('dlPlacas',(v.data||[]).map(x=>x.placa));
+  if(pxRegs.length) renderPx(); // os avisos de não cadastrado dependem destas listas
 }
 // placa com um motorista só no cadastro: já preenche
 $('manPlaca').addEventListener('change',()=>{
@@ -1498,7 +1553,7 @@ $('manPlaca').addEventListener('change',()=>{
   if(p && ms.length===1 && !$('manMotorista').value.trim()) $('manMotorista').value=ms[0].nome;
 });
 function limparManual(){
-  manEditId=null; ['manPlaca','manNf','manMotorista','manPeso','manOrigem','manDestino'].forEach(id=>$(id).value='');
+  manEditId=null; ['manPlaca','manNf','manMotorista','manPeso','manOrigem','manDestino'].forEach(id=>{ $(id).value=''; $(id).classList.remove('fora-cad'); }); manAntes={};
   $('manSalvar').textContent='Programar viagem'; $('manTit').textContent='Programar manualmente';
 }
 $('manCancelar').addEventListener('click',()=>{ limparManual(); abrirManual(false); });
@@ -1509,13 +1564,30 @@ function editarProg(r){
   manEditId=r.id; manEditReg=r; abrirManual(true);
   $('manData').value=String(r.data_programacao).slice(0,10); $('manPlaca').value=r.placa||''; $('manNf').value=r.nf||''; $('manMotorista').value=r.motorista||'';
   $('manPeso').value=r.peso_nf||''; $('manOrigem').value=r.origem||''; $('manDestino').value=r.destino||r.cliente||'';
+  manAntes={origem:r.origem,destino:r.destino||r.cliente}; ['manOrigem','manDestino'].forEach(id=>$(id).classList.remove('fora-cad'));
   $('manSalvar').textContent='Salvar alteração'; window.scrollTo(0,0); $('manPlaca').focus();
 }
+// saiu do campo: completa com o nome do cadastro ou marca em vermelho
+[['manOrigem','origem'],['manDestino','destino'],['pxOrigemTxt','origem']].forEach(([id,tipo])=>{
+  const x=$(id);
+  x.addEventListener('input',()=>x.classList.remove('fora-cad'));
+  x.addEventListener('change',async()=>{
+    const t=x.value.trim(); if(!t) return;
+    const n=await conferirLocal(tipo,t,id!=='pxOrigemTxt'&&manAntes[tipo]);
+    if(x.value.trim()!==t) return; // já mudou enquanto conferia
+    if(n) x.value=n; else { x.classList.add('fora-cad'); avisar(msgFora(tipo,t.toUpperCase()),true); }
+  });
+});
 $('manForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const v=id=>$(id).value.trim();
   for(const [id,n] of [['manData','a data'],['manPlaca','a placa do cavalo'],['manMotorista','o motorista'],['manOrigem','a origem'],['manDestino','o destino']])
     if(!v(id)){ avisar('Preencha '+n+'.',true); $(id).focus(); return; }
+  for(const [id,tipo] of [['manOrigem','origem'],['manDestino','destino']]){
+    const t=v(id), n=await conferirLocal(tipo,t,manAntes[tipo]);
+    if(!n){ $(id).classList.add('fora-cad'); avisar(msgFora(tipo,t.toUpperCase()),true); $(id).focus(); return; }
+    $(id).value=n;
+  }
   const reg={data_programacao:v('manData'),placa:v('manPlaca').toUpperCase(),nf:v('manNf')||null,motorista:v('manMotorista').toUpperCase()||null,
     peso_nf:v('manPeso')||null,origem:v('manOrigem').toUpperCase(),destino:v('manDestino').toUpperCase()};
   const b=$('manSalvar'), editando=manEditId; b.disabled=true;
@@ -1591,6 +1663,7 @@ async function importarPlanilha(f,data){
     const wb=XLSX.read(buf,{type:'array'});
     const linhas=lerPlanilha(wb);
     if(!linhas.length){ avisar('A planilha está vazia.'); return; }
+    await carregarListas(); // origem e destino entram com o nome do cadastro
     const regs=linhas.map(r=>{
       const cliente=col(r,['Cliente']);
       const unidade=col(r,['Unidade']);
@@ -1602,10 +1675,10 @@ async function importarPlanilha(f,data){
         nf:col(r,['Nota','NF','Nota Fiscal','Número NF','Nº NF','Nº Nota'])||null,
         motorista:col(r,['Motorista']),
         tipo:col(r,['Tipo']),
-        origem:col(r,['Saída','Saida','Origem']),
+        origem:acharCad('origem',col(r,['Saída','Saida','Origem']))||col(r,['Saída','Saida','Origem']),
         cliente:cliente,
         unidade:unidade,
-        destino:[cliente,unidade].filter(Boolean).join(' '),
+        destino:destinoDaPlanilha(cliente,unidade),
         volume:col(r,['Volume']),
         peso_nf:col(r,['Peso NF','Peso','PesoNF']),
         observacao:col(r,['Observação','Observacao','Obs'])
@@ -1630,7 +1703,7 @@ async function importarPlanilha(f,data){
 
 // tira da planilha as linhas idênticas às já gravadas (conta repetições: 2 viagens iguais no dia são 2 viagens)
 function soNovas(regs,antigas){
-  const chave=r=>['placa','motorista','tipo','origem','cliente','unidade','volume','peso_nf','observacao'].map(k=>String(r[k]||'').trim().toUpperCase()).join('|');
+  const chave=r=>['placa','motorista','tipo','origem','cliente','unidade','volume','peso_nf','observacao'].map(k=>String((k==='origem'&&acharCad('origem',r[k]))||r[k]||'').trim().toUpperCase()).join('|');
   const tem={}; antigas.forEach(r=>{ const k=chave(r); tem[k]=(tem[k]||0)+1; });
   return regs.filter(r=>{ const k=chave(r); if(tem[k]){ tem[k]--; return false; } return true; });
 }
