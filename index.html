@@ -66,7 +66,7 @@
   input[type=date]{text-align:left;-webkit-appearance:none;appearance:none}
   input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
   input.travado{color:#4d5644;background:#eef0ea;border-radius:0 13px 0 0}
-  #destino.travado{border-radius:0}
+  #destino.travado,.ins-item .travado{border-radius:0} .ins-item .i-destino.travado{border-radius:0 0 13px 13px}
   input.travado:focus{box-shadow:none}
   input.err{box-shadow:inset 0 0 0 2px var(--err);background:#fdf3f1}
   .row2{display:grid;grid-template-columns:1fr 66px}
@@ -417,6 +417,14 @@ try{
 /* ===== Programação do dia ===== */
 let programacaoHoje = []; // linhas da programação de hoje
 // usa a última programação salva no aparelho (pra funcionar offline)
+// rodotrem: as notas com o mesmo grupo viram uma viagem só, com as outras carretas em "outras"
+function agruparProg(linhas){
+  const n=r=>Number(String(r.nf||'').replace(/\D/g,''))||0, por=new Map();
+  linhas.forEach(r=>{ const k=r.viagem_grupo?normPlaca(r.placa)+r.viagem_grupo:r.id; por.set(k,[...(por.get(k)||[]),r]); });
+  return [...por.values()].map(rs=>{ rs.sort((a,b)=>n(a)-n(b)); return rs.length>1?{...rs[0],outras:rs.slice(1)}:rs[0]; });
+}
+const notasDe=r=>[r,...(r.outras||[])].map(x=>x.nf).filter(Boolean);
+const notasTxt=r=>{ const l=notasDe(r); return l.length>1?'Notas '+l.slice(0,-1).join(', ')+' e '+l[l.length-1]:l.length?'Nota '+l[0]:''; };
 function carregarProgramacaoLocal(){
   try{
     const salvo=JSON.parse(localStorage.getItem('rom_prog')||'null');
@@ -425,7 +433,7 @@ function carregarProgramacaoLocal(){
       const hoje=hojeLocal(), dia=r=>String(r.data_programacao||'').slice(0,10);
       const dias=salvo.linhas.map(dia).filter(d=>d<=hoje).sort();
       const usar=salvo.linhas.some(r=>dia(r)===hoje)||salvo.data===hoje ? hoje : dias[dias.length-1];
-      programacaoHoje = salvo.linhas.filter(r=>dia(r)===usar); return salvo;
+      programacaoHoje = agruparProg(salvo.linhas.filter(r=>dia(r)===usar)); return salvo;
     }
   }catch(_){}
   return null;
@@ -440,7 +448,7 @@ async function carregarProgramacao(){
     const {data,error}=await supa.from('programacao').select('*').gte('data_programacao',hoje); // hoje e os próximos dias já importados
     if(error) throw error;
     if(data){
-      programacaoHoje = data.filter(r=>String(r.data_programacao).slice(0,10)===hoje);
+      programacaoHoje = agruparProg(data.filter(r=>String(r.data_programacao).slice(0,10)===hoje));
       // salva a cópia no aparelho pra abrir offline depois
       try{ localStorage.setItem('rom_prog', JSON.stringify({ data:hoje, linhas:data })); }catch(_){}
     }
@@ -453,14 +461,14 @@ async function carregarProgramacao(){
 // normaliza placa pra comparar (sem espaço/traço, maiúsculo)
 function normPlaca(p){ return (p||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
 // quando a placa do cavalo é definida, tenta achar na programação do dia
-let placaAplicada='', autoProg={};
+let placaAplicada='', autoProg={}; const notasFora=new Set(); // notas que o motorista tirou da viagem
 function aplicarProgramacao(placa){
   const alvo=normPlaca(placa);
   if(alvo===placaAplicada) return; // já tratada: não pergunta de novo ao sair do campo
   placaAplicada=alvo;
   // trocou a placa: descarta o que veio da programação anterior (mantém o que foi digitado)
   Object.keys(autoProg).forEach(id=>{ if($(id).value===autoProg[id]) $(id).value=''; });
-  autoProg={}; progSelecionada=null; $('progAviso').innerHTML=''; travarNota();
+  autoProg={}; progSelecionada=null; $('progAviso').innerHTML=''; travarNota(); notasFora.clear(); montarCarretas(null);
   mostrarProgramacao(alvo);
   carregarProgramacao(); // confere se acabaram de programar algo para esta placa
 }
@@ -501,12 +509,29 @@ function travarNota(){
 function preencherCarga(){
   const p=progSelecionada; if(!p) return;
   [['nf',p.nf],['origem',p.origem],['destino',destinoProg(p)]].forEach(([id,x])=>{ if(x && !$(id).value) $(id).value=autoProg[id]=x; });
-  travarNota(); acompanharPrimeira();
+  travarNota(); montarCarretas(p); acompanharPrimeira();
+}
+// carretas que já vêm montadas da programação: nota e destino travados, o motorista só completa
+function montarCarretas(p){
+  const outras=((p&&p.outras)||[]).filter(o=>!notasFora.has(o.id)), itens=()=>[...$('insLista').children], num=t=>String(t||'').replace(/\D/g,'');
+  let mexeu=false;
+  itens().forEach(d=>{ if(d.dataset.prog && !outras.some(o=>o.id===d.dataset.prog)){ d.remove(); mexeu=true; } });
+  if(mexeu) renumerarIns();
+  outras.forEach(o=>{
+    let d=itens().find(x=>x.dataset.prog===o.id) || itens().find(x=>!x.dataset.prog && num(x.querySelector('.i-nf').value) && num(x.querySelector('.i-nf').value)===num(o.nf));
+    if(!d){ addInsercao(); d=$('insLista').lastElementChild; }
+    const novo=!d.dataset.prog; d.dataset.prog=o.id;
+    const por=(q,v,trava)=>{ const x=d.querySelector(q); if(!v) return; if(trava || novo){ x.value=v; delete x.dataset.auto; } if(trava){ x.readOnly=true; x.classList.add('travado'); } };
+    por('.i-nf',o.nf,true); por('.i-destino',destinoProg(o),true); por('.i-origem',o.origem,false);
+    d.querySelector('.aviso-destino').style.display='none';
+  });
 }
 function preencherDaProgramacao(r){
   if(r.motorista){ $('motorista').value=r.motorista; autoProg.motorista=r.motorista; }
   progSelecionada = r; // origem/destino entram na tela 2
-  $('progAviso').innerHTML='<p>Viagem programada para esta placa</p>'+rotaHtml(r.origem,destinoProg(r))+(r.nf?'<p style="margin:12px 0 0">Nota <b>'+esc(r.nf)+'</b></p>':'');
+  const n=notasDe(r).length, outros=(r.outras||[]).filter(o=>destinoProg(o)!==destinoProg(r));
+  $('progAviso').innerHTML='<p>Viagem programada para esta placa'+(n>1?', com '+n+' carretas':'')+'</p>'+rotaHtml(r.origem,destinoProg(r))+(n?'<p style="margin:12px 0 0"><b>'+esc(notasTxt(r))+'</b></p>':'')+
+    outros.map(o=>'<p style="margin:4px 0 0">Nota '+esc(o.nf||'')+' vai para <b>'+esc(destinoProg(o))+'</b></p>').join('');
 }
 let progSelecionada = null;
 function escolherProgramacao(lista){
@@ -515,7 +540,7 @@ function escolherProgramacao(lista){
   lista.forEach((r)=>{
     const b=document.createElement('button');
     b.type='button'; b.className='prog-op';
-    const extras=[r.nf&&'Nota '+r.nf,r.motorista,r.tipo].filter(Boolean).map(esc).join(', ');
+    const extras=[notasTxt(r),r.motorista,r.tipo].filter(Boolean).map(esc).join(', ');
     b.innerHTML=rotaHtml(r.origem,destinoProg(r))+(extras?'<div class="extra">'+extras+'</div>':'');
     b.addEventListener('click',()=>{ preencherDaProgramacao(r); ov.classList.remove('show'); });
     box.appendChild(b);
@@ -852,9 +877,9 @@ function addInsercao(){
     '<div class="ins-top"><span class="tag">Carreta '+(insCount+1)+'</span>'+
     '<button class="ins-del" type="button">Remover</button></div>'+
     '<div class="grid">'+
-      '<div class="field"><label>Nº do romaneio</label><input class="i-rom" inputmode="numeric" placeholder="Número"></div>'+
-      '<div class="field dir"><label>Nº da nota</label><input class="i-nf" inputmode="numeric" placeholder="Número"></div>'+
-      '<div class="field"><label>Peso</label><div class="row2"><input class="i-peso" inputmode="decimal" placeholder="0,00"><div class="escolhe" data-titulo="Unidade do peso"><select class="i-un" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div></div></div>'+
+      '<div class="field"><label>Nº do romaneio <span class="req">*</span></label><input class="i-rom" inputmode="numeric" placeholder="Número"></div>'+
+      '<div class="field dir"><label>Nº da nota <span class="req">*</span></label><input class="i-nf" inputmode="numeric" placeholder="Número"></div>'+
+      '<div class="field"><label>Peso <span class="req">*</span></label><div class="row2"><input class="i-peso" inputmode="decimal" placeholder="0,00"><div class="escolhe" data-titulo="Unidade do peso"><select class="i-un" aria-label="Unidade"><option value="t" data-nome="Tonelada (T)">T</option><option value="m³" data-nome="Metro cúbico (M³)">M³</option><option value="sc" data-nome="Saco (SC)">SC</option></select></div></div></div>'+
       '<div class="field dir"><label>Produto</label><div class="escolhe" data-titulo="Produto"><select class="i-prod"></select></div></div>'+
       '<div class="field full ac"><label>Origem</label><input class="i-origem" autocomplete="off" placeholder="Fornecedor ou fazenda"></div>'+
       '<div class="field full ac"><label>Destino</label><input class="i-destino" autocomplete="off" placeholder="Cliente ou fábrica"><div class="hint aviso-destino">Igual ao da primeira carreta. <b>Se esta foi para outro lugar, toque no campo e troque o destino.</b></div></div>'+
@@ -871,7 +896,11 @@ function addInsercao(){
   acOn(oIn, locais, it=>it.label, it=>it.cidade);
   acOn(dIn, locais, it=>it.label, it=>it.cidade);
   soCadastrado(oIn,locais,'origem'); soCadastrado(dIn,locais,'destino');
-  div.querySelector('.ins-del').addEventListener('click',()=>{div.remove();renumerarIns();});
+  div.querySelector('.ins-del').addEventListener('click',()=>{
+    if(div.dataset.prog){ notasFora.add(div.dataset.prog); toast('A nota '+div.querySelector('.i-nf').value+' ficou fora desta viagem. Avise o programador.',5000); }
+    div.remove(); renumerarIns();
+  });
+  ['.i-nf','.i-destino'].forEach(q=>div.querySelector(q).addEventListener('click',e=>{ if(e.target.readOnly) toast((q==='.i-nf'?'Nota da programação. Se estiver errada':'Destino da nota. Se estiver errado')+', avise o programador.',4000); }));
 }
 function renumerarIns(){
   [...$('insLista').children].forEach((el,i)=>el.querySelector('.tag').textContent='Carreta '+(i+2));
@@ -892,7 +921,8 @@ function acOn(input, items, getLabel, getSub, onPick){
   }
   input.addEventListener('input',open);input.addEventListener('focus',()=>{ open(true); setTimeout(()=>{ if(document.activeElement===input && !input.readOnly) input.select(); },0); });input.addEventListener('blur',()=>setTimeout(close,160));
 }
-$('btnAddIns').addEventListener('click',addInsercao);
+$('btnAddIns').addEventListener('click',()=>addInsercao());
+$('insLista').addEventListener('input',e=>e.target.classList.remove('err'));
 
 function coletarIns(){
   return [...$('insLista').children].map((el,i)=>({
@@ -980,6 +1010,10 @@ function validarCarga(){
   for(const [id,nome] of obrig){
     const el=$(id);
     if(!el.value.trim()){ el.classList.add('err'); toast(...msgFalta(el,nome)); el.focus(); return false; }
+  }
+  for(const d of $('insLista').children) for(const [q,nome] of [['.i-rom','o Nº do romaneio'],['.i-nf','o Nº da nota'],['.i-peso','o Peso']]){
+    const el=d.querySelector(q); if(el.value.trim()) continue;
+    el.classList.add('err'); toast('Preencha '+nome+' da '+d.querySelector('.tag').textContent.toLowerCase()); el.focus(); return false;
   }
   if(avisarRecusado()) return false;
   return true;
