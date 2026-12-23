@@ -920,7 +920,7 @@ window.addEventListener('blur',()=>largarVoo(false));
 $('pxLista').addEventListener('click',e=>{ const p=e.target.closest('[data-peg]'); if(p && Date.now()-voouEm>350){ e.stopPropagation(); abrirTroca(p.dataset.peg); } });
 $('pxLista').addEventListener('keydown',e=>{ const p=e.target.closest('[data-peg]'); if(p && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); e.stopPropagation(); abrirTroca(p.dataset.peg); } });
 /* ---------- TROCAR A NOTA ----------
-   Clique no número: a nota nova entra no lugar, com a placa, o motorista e a origem da viagem. A antiga volta para a lista sem placa. */
+   Clique no número: a nota nova entra no lugar, com a placa, o motorista e a origem da viagem. A antiga sai da programação. */
 function fecharTroca(){ if(!trocando) return; trocando.el.remove(); trocando=null; $('pxLista').querySelectorAll('.peg.aberta').forEach(x=>x.classList.remove('aberta')); }
 function posTroca(){
   if(!trocando) return; const p=$('pxLista').querySelector('[data-peg="'+trocando.id+'"]'); if(!p){ if(!trocando.ocupado) fecharTroca(); return; }
@@ -930,7 +930,7 @@ function posTroca(){
 function abrirTroca(id){
   const r=regPx(id), tr=r&&linhaTela(r); if(!tr) return; if(trocando){ if(trocando.ocupado) return; const era=trocando.id; fecharTroca(); if(era===id) return; }
   acordarNs(); const rodo=!!tr.dataset.rs, el=document.createElement('form'); el.className='troca'; el.autocomplete='off'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Trocar a nota '+r.nf);
-  el.innerHTML='<label for="trNum">Trocar a nota '+esc(r.nf)+' por</label><div class="ln"><input id="trNum" inputmode="numeric" placeholder="Nº da nota nova"><button class="btn btn-primary">Trocar</button></div><p>A nova entra '+(rodo?'no rodotrem':'nesta viagem')+' com a mesma placa, motorista e origem.</p>'+(rodo?'<button type="button" class="tirar">Tirar a '+esc(r.nf)+' do rodotrem</button>':'');
+  el.innerHTML='<label for="trNum">Trocar a nota '+esc(r.nf)+' por</label><div class="ln"><input id="trNum" inputmode="numeric" placeholder="Nº da nota nova"><button class="btn btn-primary">Trocar</button></div><p>A nova entra '+(rodo?'no rodotrem':'nesta viagem')+' com a mesma placa, motorista e origem. A '+esc(r.nf)+' sai da programação.</p>'+(rodo?'<button type="button" class="tirar">Tirar a '+esc(r.nf)+' do rodotrem</button>':'');
   document.body.appendChild(el); trocando={id,el}; posTroca(); if(!semAnimar()) el.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:140,easing:'ease-out'});
   el.querySelector('input').focus({preventScroll:true});
   el.addEventListener('submit',e=>{ e.preventDefault(); if(!trocando.ocupado) trocarNota(regPx(id),el.querySelector('input').value); });
@@ -970,13 +970,17 @@ async function substituirNota(r,nova){
   const g=gruposPx().get(r.id), pend=rasc.has(r.id), pl=linhaUnida(r), plN=linhaUnida(nova), dest=m=>m.destino||m.cliente||'';
   const muda=async(ms,id)=>{ const {error}=await supa.from('programacao').update({viagem_grupo:id}).in('id',ms.map(m=>m.id)); if(error) throw error; ms.forEach(m=>m.viagem_grupo=id); };
   try{
-    if(g){ const ms=[...g.membros.filter(m=>m!==r),nova].sort(porNota); await muda([r],r.id); await muda(ms,ms[0].id); }
-    ['placa','motorista','origem'].forEach(c=>nova[c]=r[c]); r.placa=''; r.motorista=r.origem=null;
+    if(g){ const ms=[...g.membros.filter(m=>m!==r),nova].sort(porNota); await muda(ms,ms[0].id); }
+    ['placa','motorista','origem'].forEach(c=>nova[c]=r[c]);
     if(plN) plN.juntada_em=null; if(pl) pl.juntada_em=nova.id;
-    guardarRascunho(r); guardarRascunho(nova);
-    await gravarLinha(r); if(!pend && !faltaDado(nova)) await gravarLinha(nova); // o que ainda não estava salvo continua esperando o Salvar
+    guardarRascunho(nova);
+    if(pl){ const {error}=await supa.from('programacao').update({juntada_em:null}).eq('id',pl.id); if(error) throw error; }
+    if(!pend && !faltaDado(nova)) await gravarLinha(nova); // o que ainda não estava salvo continua esperando o Salvar
+    const {error}=await supa.from('programacao').delete().eq('id',r.id); if(error) throw error; // só apaga a antiga depois que a nova já está no lugar
+    rasc.delete(r.id); gravado.delete(r.id); pxMarcadas.delete(r.id); pxRegs=pxRegs.filter(x=>x!==r);
+    if(manEditId===r.id){ limparManual(); abrirManual(false); }
     renderSuave([nova,...(g?g.membros:[])]);
-    avisar('Nota '+nova.nf+' no lugar da '+r.nf+'. A '+r.nf+' voltou para a lista, sem placa.'+(limpo(dest(r))!==limpo(dest(nova))?' O destino mudou: '+dest(nova)+'.':''));
+    avisar('Nota '+r.nf+' trocada pela '+nova.nf+'.'+(limpo(dest(r))!==limpo(dest(nova))?' O destino mudou: '+dest(nova)+'.':''));
   }catch(e){ await carregarPx(); avisar(erroProg(e),true); }
 }
 const noDia=n=>pxDados.filter(x=>x.r && !x.oculta && numNota(x.r.nf) && String(Number(numNota(x.r.nf)))===n);
