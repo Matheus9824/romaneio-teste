@@ -69,15 +69,27 @@
 
   .wrap{max-width:1280px;margin:0 auto;padding:24px}
 
-  /* resumo do filtro: uma faixa só */
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line2);border-radius:12px;margin-bottom:24px}
-  .kpi{padding:18px 22px;border-left:1px solid var(--line2)}
-  .kpi:first-child{border-left:none}
-  #pxKpis{grid-template-columns:1fr;width:max-content;min-width:180px} #pxKpis:empty{display:none}
-  .kpi .lbl{font-size:14px;color:var(--muted)}
-  .kpi .val{font-size:30px;line-height:1.2;font-weight:700;margin-top:4px;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
-  .kpi .val small{font-size:16px;color:var(--muted);font-weight:500;letter-spacing:0}
-  .kpi.warn .val{color:var(--warn)}
+  /* quadro do pátio: continua o cabeçalho e mostra cada caminhão pela placa; acende quando a viagem é apontada */
+  .patio{background:var(--head);color:#e6ecdd;margin:-24px 0 24px;padding:16px 0 22px;box-shadow:0 0 0 100vmax var(--head);clip-path:inset(0 -100vmax);border-top:1px solid #33442a}
+  .patio .frase{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px;font-size:20px;line-height:1.4;font-weight:500;letter-spacing:-.2px}
+  .patio .frase>span:first-child{margin-right:auto} .patio .frase b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+  .patio .leg{font-size:14px;letter-spacing:0;color:#c5cfb8} .patio .leg::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;border:1.5px solid #8fa07d;vertical-align:-1px}
+  .patio .leg.fora::before{border:none;background:#a9c3dc}
+  .placas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .placa-t{font:inherit;font-size:14px;font-weight:600;letter-spacing:.4px;line-height:1;padding:10px 11px;border-radius:5px;border:1.5px solid #6d7f5c;background:none;color:#e6ecdd;cursor:pointer;transition:background-color .15s,border-color .15s}
+  .placa-t:hover{border-color:#fff;color:#fff} .placa-t:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .placa-t.feita{background:var(--lime);border-color:var(--lime);color:#1d2b13} .placa-t.feita:hover{background:#c6e04e;color:#1d2b13}
+  .placa-t.parte{box-shadow:inset 0 -5px 0 var(--lime)} .placa-t.fora{background:#a9c3dc;border-color:#a9c3dc;color:#16222e}
+  .placas .mais{align-self:center;font-size:14px;color:#c5cfb8;padding:0 4px}
+  .placa-t.acende{animation:acende .9s ease-out} @keyframes acende{from{background:transparent;color:#e6ecdd;border-color:#6d7f5c} 40%{background:#eaff7a;border-color:#eaff7a;color:#1d2b13}}
+  .patio .lk{font:inherit;font-size:15px;letter-spacing:0;color:var(--lime);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px} .patio .lk:hover{color:#fff}
+  /* toneladas por destino, na proporção de cada um */
+  .regua{display:flex;gap:3px;margin-top:16px} .regua button{flex:1 1 0;min-width:104px;font:inherit;text-align:left;background:none;border:none;border-top:5px solid var(--lime);color:#c5cfb8;font-size:13px;line-height:1.35;padding:9px 10px 0 0;cursor:pointer;overflow:hidden}
+  .regua button:nth-child(2){border-color:#93b13a} .regua button:nth-child(3){border-color:#779340} .regua button:nth-child(4){border-color:#617a40} .regua button:nth-child(n+5){border-color:#52673c}
+  .regua b{display:block;color:#fff;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:2px} .regua button:hover{color:#fff} .regua button:focus-visible{outline:2px solid #fff;outline-offset:3px} .regua button[disabled]{cursor:default;color:#c5cfb8}
+  tr.achou td{animation:achou 1.6s ease-out} @keyframes achou{from{background:#dcebca}}
+  .px-total{font-size:20px;font-weight:500;letter-spacing:-.2px;margin:0 0 18px;color:var(--ink)} .px-total b{font-weight:700;font-variant-numeric:tabular-nums} .px-total:empty{display:none}
+  @media(prefers-reduced-motion:reduce){ .placa-t.acende,tr.achou td{animation:none} }
 
   .filtros{display:grid;grid-template-columns:minmax(200px,1fr) 160px 160px 170px auto;gap:12px;margin-bottom:24px;align-items:end}
   .filtros .f{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -282,9 +294,8 @@
     .top-actions .btn{padding:8px 10px}
     .usu{grid-template-columns:1fr auto} .usu>div{grid-column:1/-1}
     .wrap{padding:16px}
-    .kpis{grid-template-columns:1fr 1fr}
-    .kpi{padding:14px 16px} .kpi:nth-child(odd){border-left:none} .kpi:nth-child(n+3){border-top:1px solid var(--line2)}
-    .kpi .val{font-size:25px}
+    .patio{margin:-16px 0 16px;padding:12px 0 18px} .patio .frase{font-size:18px} .patio .frase>span:first-child{flex-basis:100%}
+    .regua{flex-direction:column;gap:0} .regua button{flex:none!important;display:flex;flex-direction:row-reverse;justify-content:space-between;gap:16px;border-top:none;border-left:4px solid;padding:7px 0 7px 12px;font-size:14px} .regua button:first-child{border-color:var(--lime)} .regua b{white-space:nowrap;margin:0}
     .filtros{grid-template-columns:1fr 1fr} .filtros .busca{grid-column:1/-1}
     thead{display:none}
     tbody tr{display:block;border-top:1px solid var(--line2);padding:14px 16px}
@@ -382,7 +393,7 @@
         <datalist id="dlPlacasPx"></datalist><datalist id="dlPlacas"></datalist><datalist id="dlMotoristas"></datalist><datalist id="dlOrigens"></datalist><datalist id="dlDestinos"></datalist>
       </form>
       <div class="prog-escolha" id="pxEscolha" style="display:none"></div>
-      <div class="kpis" id="pxKpis"></div>
+      <p class="px-total" id="pxKpis"></p>
       <div class="origem-todas" id="pxOrigem" style="display:none">
         <div class="f"><label for="pxOrigemTxt" id="pxOrigemLbl">Origem</label><input id="pxOrigemTxt" list="dlOrigens" placeholder="Fornecedor ou fazenda"></div>
         <button class="btn btn-ghost" id="pxOrigemOk">Aplicar</button>
@@ -393,8 +404,8 @@
       <div id="pxLista"></div>
     </div>
     <div id="vViagens">
-    <div class="kpis" id="kpis"></div>
-    <div class="kpis" id="qdKpis" style="display:none"></div>
+    <section class="patio" id="kpis" aria-label="Resumo das viagens"></section>
+    <section class="patio" id="qdKpis" style="display:none" aria-label="Quadro das viagens programadas"></section>
 
     <div class="filtros">
       <div class="f busca">
@@ -1199,7 +1210,7 @@ function resumoPx(){
   const vis=pxDados.filter(x=>!x.oculta);
   const semPlaca=vis.filter(x=>x.r && !x.v && x.r.nota_id && !x.r.placa).length, semNota=vis.filter(x=>x.r && !x.v && daPlanilhaLivre(x.r)).length;
   const gs=gruposPx(), salvas=new Set(vis.filter(x=>x.r && salvaPx(x.r)).map(x=>gs.has(x.r.id)?gs.get(x.r.id).membros[0].id:x.r.id)); // rodotrem conta como 1 viagem
-  $('pxKpis').innerHTML=kpi('Programadas',salvas.size,'');
+  $('pxKpis').innerHTML=salvas.size?'<b>'+salvas.size+'</b> '+(salvas.size===1?'viagem programada':'viagens programadas'):'Nenhuma viagem programada';
   $('pxInfo').innerHTML=semPlaca&&semNota?'<b>'+plural(semPlaca,'nota sem placa','notas sem placa')+'</b> e <b>'+plural(semNota,'viagem da planilha sem nota','viagens da planilha sem nota')+'</b>. Coloque a placa na nota para puxar motorista e origem da planilha.':'';
   const umaPorVez=x=>{ const g=gs.get(x.r.id); return !g || g.membros[0]===x.r; };
   const pend=vis.filter(x=>x.r && !x.v && (gs.has(x.r.id)?gs.get(x.r.id).membros.some(m=>rasc.has(m.id)):rasc.has(x.r.id)) && umaPorVez(x)).length;
@@ -1513,6 +1524,26 @@ function umaPorViagem(ls,dia){
       roms:juntaE([...new Set(m.filter(y=>y.v).map(y=>(cargaDaNota(y.r,y.v)||{}).romaneio).filter(Boolean))])}];
   });
 }
+// uma placa por viagem: apontadas acesas, as que faltam vazadas e, no fim, as que vieram sem programação
+let patioAntes=null;
+function quadroPatio(itens,feitas,faltam,fora,de,ate,q){
+  const n=itens.length, chave=de+ate+q, MAX=36, dia=de!==ate?'neste período':de===hojeLocal()?'para hoje':'para '+dataBR(de);
+  const frase=!n?(q?'Nenhuma viagem programada com essa busca':'Nada programado '+dia):!faltam.length?(n===1?'<b>1</b> viagem programada, já apontada':'Todas as <b>'+n+'</b> viagens apontadas'):'<b>'+feitas.length+'</b> de <b>'+n+'</b> '+(n===1?'viagem apontada':'viagens apontadas');
+  const leg=(c,t)=>'<span class="leg '+c+'">'+t+'</span>';
+  const novas=patioAntes&&patioAntes.chave===chave?new Set(feitas.filter(x=>patioAntes.faltava.has(x.r.id)).map(x=>x.r.id)):new Set();
+  patioAntes={chave,faltava:new Set(faltam.map(x=>x.r.id))};
+  const quem=[...feitas.map(x=>({x,c:'feita'+(novas.has(x.r.id)?' acende':'')})),...faltam.map(x=>({x,c:x.parte?'parte':''})),...fora.map(v=>({v,c:'fora'}))];
+  const tag=(t,i)=>{ const r=t.x?t.x.r:t.v, v=t.v||t.x.v, pl=r.placa||(v&&v.placa)||'Sem placa', sit=t.v?'fora da programação':t.x.v?'apontada':t.x.parte?'falta a nota '+juntaE(t.x.falta):'não apontada';
+    return '<button type="button" class="placa-t '+t.c+'" data-t="'+i+'" title="'+esc([r.motorista||(v&&v.motorista),r.nf&&'nota '+r.nf,r.destino||r.cliente,sit].filter(Boolean).join(', '))+'">'+esc(pl)+'</button>'; };
+  $('qdKpis').innerHTML='<div class="frase"><span>'+frase+'</span>'+(n?(faltam.length?leg('',plural(faltam.length,'não apontada','não apontadas')):''):!q&&de===ate&&de>=hojeLocal()?'<button type="button" class="lk" id="patioIr">Programar este dia</button>':'')+(fora.length?leg('fora',fora.length+' fora da programação'):'')+'</div>'+
+    (quem.length?'<div class="placas">'+quem.slice(0,MAX).map(tag).join('')+(quem.length>MAX?'<span class="mais">e mais '+(quem.length-MAX)+'</span>':'')+'</div>':'');
+  $('qdKpis').querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{
+    const t=quem[+b.dataset.t], v=t.v||t.x.v||t.x.parte; if(v){ abrirDetalhe(v); return; }
+    const tr=$('qdLista').querySelectorAll('tbody tr')[faltam.indexOf(t.x)]; if(!tr) return; // ainda não apontada: mostra a linha dela
+    tr.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); tr.classList.remove('achou'); void tr.offsetWidth; tr.classList.add('achou');
+  }));
+  const ir=$('patioIr'); if(ir) ir.addEventListener('click',()=>{ $('pxData').value=de; $('btnProgramacao').click(); });
+}
 function renderQd(){
   const {de,ate}=periodoQd(), periodo=de===ate?dataBR(de):dataBR(de)+' a '+dataBR(ate);
   if(!qdRegs){ if(qdErro){ $('qdFalta').style.display='none'; $('qdKpis').innerHTML=''; $('qdSub').textContent=periodo; $('qdLista').innerHTML='<div class="vazio">Erro ao carregar: '+esc(qdErro)+'</div>'; $('qdPe').innerHTML=''; } return; }
@@ -1532,7 +1563,7 @@ function renderQd(){
   const faltam=itens.filter(x=>!x.v), feitas=itens.filter(x=>x.v);
   $('qdSub').textContent=periodo;
   $('qdFalta').style.display=faltam.length?'':'none'; $('qdFalta').innerHTML='<i></i>'+faltam.length; $('qdFalta').title=plural(faltam.length,'carga não apontada','cargas não apontadas');
-  $('qdKpis').innerHTML=kpi('Programadas',itens.length,'')+kpi('Apontadas',feitas.length,'')+kpi('Não apontadas',faltam.length,faltam.length?'warn':'')+kpi('Fora da programação',fora.length,'');
+  quadroPatio(itens,feitas,faltam,fora,de,ate,q);
   // as que faltam aparecem sempre; as apontadas ficam recolhidas quando a lista é longa
   const cabem=qdTudo?feitas.length:Math.max(3,10-faltam.length), escondidas=Math.max(0,feitas.length-cabem);
   qdDados=faltam.concat(feitas.slice(0,cabem));
@@ -1565,13 +1596,22 @@ function renderKpis(lista){
     if(v.status==='a_conferir') aConferir++;
     if(v.motorista) motoristas.add(v.motorista);
   });
-  $('kpis').innerHTML=
-    kpi('Viagens', total, 'accent')+
-    kpi('Peso total', brPeso(pt.t||0)+' <small>t</small>'+Object.keys(pt).filter(u=>u!=='t').map(u=>' <small>+ '+brPeso(pt[u])+' '+esc(u)+'</small>').join(''), 'ok')+
-    kpi('A conferir', aConferir, 'warn')+
-    kpi('Motoristas', motoristas.size, '');
+  const soConferir=$('fStatus').value==='a_conferir', outras=Object.keys(pt).filter(u=>u!=='t').map(u=>brPeso(pt[u])+' '+esc(u));
+  const peso=(pt.t?['<b>'+brPeso(pt.t)+'</b> t']:[]).concat(outras).join(' + ');
+  $('kpis').innerHTML='<div class="frase"><span>'+(!total?'Nenhuma viagem '+(soConferir?'a conferir ':'')+'neste filtro':'<b>'+total+'</b> '+(total===1?'viagem':'viagens')+(soConferir?' a conferir':'')+(peso?', '+peso:'')+(motoristas.size?', '+(motoristas.size===1?'1 motorista':'<b>'+motoristas.size+'</b> motoristas'):''))+'</span>'+
+    (!soConferir&&aConferir?'<button type="button" class="lk" id="irConferir">'+aConferir+' a conferir</button>':'')+'</div>'+reguaDestinos(base);
+  const ic=$('irConferir'); if(ic) ic.addEventListener('click',()=>{ $('fStatus').value='a_conferir'; aplicarFiltros(); });
+  $('kpis').querySelectorAll('[data-dest]').forEach(b=>b.addEventListener('click',()=>{ const d=b.dataset.dest; $('fBusca').value=$('fBusca').value===d?'':d; aplicarFiltros(); }));
 }
-function kpi(lbl,val,cls){ return '<div class="kpi '+cls+'"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div></div>'; }
+// peso entregue em cada destino; clicar filtra a lista por ele
+function reguaDestinos(base){
+  const m=new Map();
+  base.forEach(v=>(v.cargas&&v.cargas.length?v.cargas:[v]).forEach(c=>{ if(c.peso==null || unid(c.unidade)!=='t') return; const d=c.destino||v.destino||'Destino não informado'; m.set(d,(m.get(d)||0)+Number(c.peso)); }));
+  let l=[...m].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]); if(!l.length) return '';
+  const resto=l.length>6?l.slice(5):[]; if(resto.length) l=l.slice(0,5);
+  const maior=l[0][1], cel=(n,p,d)=>'<button type="button" style="flex-grow:'+Math.max(.12,p/maior).toFixed(3)+'"'+(d?' data-dest="'+esc(d).replace(/"/g,'&quot;')+'" title="Ver só as viagens para '+esc(d).replace(/"/g,'&quot;')+'"':' disabled')+'><b>'+brPeso(p)+' t</b><span>'+esc(n)+'</span></button>';
+  return '<div class="regua">'+l.map(x=>cel(x[0],x[1],x[0]==='Destino não informado'?'':x[0])).join('')+(resto.length?cel('Outros '+resto.length+' destinos',resto.reduce((a,x)=>a+x[1],0),''):'')+'</div>';
+}
 
 /* ---------- REPETIDAS: mesmo romaneio, nota, placa e data de entrega ---------- */
 const chaveViagem=v=>[v.n_controle,v.nf,v.placa,String(v.data_entrega||'').slice(0,10)].map(x=>String(x||'').trim().toUpperCase()).join('|');
